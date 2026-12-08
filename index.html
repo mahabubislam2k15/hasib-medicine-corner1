@@ -643,6 +643,60 @@
       }
       @media (prefers-reduced-motion: reduce) { .import-progress i { transition: none; } }
 
+
+      /* ---------- Customer fields & Invoice / Receipt ---------- */
+      .tx-customer { color: var(--muted); font-size: 0.85rem; margin-top: 3px; line-height: 1.4; word-break: break-word; }
+      .tx-receipt-btn { margin-top: 11px; }
+      .log-receipt-btn { margin-top: 9px; }
+      #receipt-backdrop {
+        position: fixed; inset: 0; z-index: 75; background: rgba(8, 20, 15, 0.5);
+        display: flex; align-items: flex-end; justify-content: center;
+      }
+      #receipt-backdrop[hidden] { display: none; }
+      #receipt-sheet {
+        width: min(520px, 100%); max-height: 94dvh; overflow-y: auto;
+        background: var(--surface); border-radius: 22px 22px 0 0;
+        padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
+        animation: sheet-up 0.22s ease-out;
+      }
+      @media (min-width: 768px) {
+        #receipt-backdrop { align-items: center; padding: 20px; }
+        #receipt-sheet { border-radius: 20px; max-height: 92dvh; }
+      }
+      @media (prefers-reduced-motion: reduce) { #receipt-sheet { animation: none; } }
+      #receipt-sheet h2 { font-size: 1.25rem; line-height: 1.2; }
+      #receipt-card {
+        margin-top: 16px; background: #fff; color: #111;
+        border: 1px solid #ddd; border-radius: 8px; padding: 18px 16px;
+        font-size: 0.92rem; line-height: 1.45;
+      }
+      #receipt-card .rc-shop { text-align: center; font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+      #receipt-card .rc-kind { text-align: center; font-weight: 700; margin-top: 3px; }
+      #receipt-card .rc-meta { margin-top: 12px; border-top: 1px dashed #999; padding-top: 10px; word-break: break-word; }
+      #receipt-card table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+      #receipt-card th, #receipt-card td { padding: 6px 2px; vertical-align: top; }
+      #receipt-card th { border-top: 1px dashed #999; border-bottom: 1px dashed #999; text-align: left; font-size: 0.8rem; }
+      #receipt-card th.num, #receipt-card td.num { text-align: right; white-space: nowrap; }
+      #receipt-card .rc-total {
+        display: flex; justify-content: space-between; gap: 12px;
+        border-top: 1px dashed #999; margin-top: 10px; padding-top: 10px;
+        font-size: 1.05rem; font-weight: 800;
+      }
+      #receipt-card .rc-thanks { text-align: center; color: #555; margin-top: 14px; font-size: 0.85rem; }
+      .receipt-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+      .receipt-actions .btn { flex: 1; min-width: 130px; }
+      @media print {
+        @page { size: 80mm auto; margin: 4mm; }
+        body * { visibility: hidden !important; }
+        #receipt-card, #receipt-card * { visibility: visible !important; }
+        #receipt-card {
+          position: absolute; left: 0; top: 0; width: 80mm; max-width: 80mm;
+          margin: 0; border: none; border-radius: 0; padding: 2mm;
+          background: #fff !important; color: #000 !important;
+          -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+      }
+
       /* ---------- Toast & loader ---------- */
       #toast {
         position: fixed; left: 50%; transform: translateX(-50%) translateY(20px);
@@ -667,6 +721,126 @@
       }
       @keyframes spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+
+      /* ============================================================
+         Desktop / tablet layout (>=768px) — responsive only.
+         Phones (<768px) keep the exact mobile layout above.
+         The existing bottom navigation is restyled into a left
+         sidebar, so role-based hiding (e.g. Dashboard for staff)
+         keeps working automatically. No IDs or logic change.
+         ============================================================ */
+      @media (min-width: 768px) {
+        [hidden] { display: none !important; }
+        body { background: var(--surface-2); }
+        #app { max-width: none; box-shadow: none; background: var(--bg); }
+
+        /* ---- Login: clean centered wide card ---- */
+        #screen-login {
+          max-width: 560px;
+          margin: 0 auto;
+          padding: 72px 36px 48px;
+        }
+        #screen-login .login-mark { width: 76px; height: 76px; border-radius: 20px; }
+        #screen-login h1 { font-size: 2.2rem; }
+        #screen-login .login-sub { font-size: 1.02rem; }
+        #login-form { padding: 26px; box-shadow: var(--shadow); }
+
+        /* ---- Shell: content sits right of the sidebar ---- */
+        #shell { margin-left: 236px; min-height: 100dvh; }
+        #topbar { padding: 14px 32px; }
+        .screen { max-width: 1180px; margin: 0 auto; padding: 28px 32px 56px; }
+        .screen-head h1 { font-size: 1.6rem; }
+        .search-wrap { padding-top: 4px; }
+
+        /* ---- Bottom nav becomes the left sidebar ---- */
+        #bottomnav {
+          left: 0; right: auto; top: 0; bottom: 0;
+          transform: none;
+          width: 236px;
+          flex-direction: column;
+          justify-content: flex-start;
+          align-items: stretch;
+          gap: 4px;
+          padding: 24px 14px calc(18px + env(safe-area-inset-bottom));
+          background: var(--surface);
+          border-top: none;
+          border-right: 1px solid var(--line);
+        }
+        #bottomnav::before {
+          content: "Hasib Medicine Corner";
+          font-weight: 800; font-size: 1.1rem; line-height: 1.3;
+          color: var(--ink);
+          padding: 2px 14px 20px;
+        }
+        #bottomnav button {
+          flex: none;
+          flex-direction: row;
+          justify-content: flex-start;
+          gap: 12px;
+          padding: 12px 14px;
+          font-size: 0.96rem;
+          min-height: 3rem;
+          border-radius: 12px;
+          text-align: left;
+        }
+        #bottomnav button svg { width: 21px; height: 21px; flex: none; }
+        #bottomnav button:hover { background: var(--surface-2); color: var(--ink); }
+        #bottomnav button.active { background: var(--accent-soft); color: var(--accent-strong); }
+
+        /* ---- Grids ---- */
+        .med-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+        .med-row { height: 100%; }
+        .med-row:hover, .dash-row:hover, .tx-box:hover, .log-row:hover, .user-card:hover {
+          border-color: var(--accent);
+          box-shadow: 0 4px 16px rgba(16, 42, 33, 0.08);
+        }
+        .tx-list, .dash-list {
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+          gap: 12px; align-items: start;
+        }
+        #logs-list {
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+          gap: 12px; align-items: start;
+        }
+        .log-row { margin-bottom: 0; height: 100%; }
+        #settings-users-list, #users-list {
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 12px; align-items: start;
+        }
+        .user-card { margin-top: 0; }
+        .dash-summary { gap: 14px; }
+        .dash-card { padding: 18px; }
+        .dash-card .v { font-size: 1.6rem; }
+        .btn:hover { filter: brightness(1.04); }
+        .icon-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+        /* ---- Add / Settings: two-column cards ---- */
+        #screen-add, #screen-settings {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+          gap: 18px;
+          align-items: start;
+        }
+        #screen-add .screen-head, #screen-add .screen-sub,
+        #screen-settings .screen-head { grid-column: 1 / -1; }
+        #screen-add .card, #screen-settings .card { margin-top: 0; }
+        #screen-setup { max-width: 920px; }
+        #app:has(> #bottomnav:not([hidden])) #screen-setup { margin-left: 236px; }
+
+        /* ---- Dialogs: centered panels, not bottom sheets ---- */
+        #sheet-backdrop, #bill-backdrop, #user-form-backdrop, #user-confirm-backdrop {
+          align-items: center; padding: 24px;
+        }
+        #sheet, #bill-sheet {
+          width: min(640px, 100%); border-radius: 20px;
+          max-height: 92dvh; padding: 22px 24px;
+        }
+        #user-form-dialog, #user-confirm-dialog {
+          width: min(560px, 100%); border-radius: 20px; padding: 22px 24px;
+        }
+        .sheet-grip { display: none; }
+        #toast { bottom: 28px; }
+      }
     </style>
   </head>
   <body>
@@ -700,7 +874,8 @@
 
 
         <button class="text-link" id="login-setup-link" type="button">New here? Open the setup guide →</button>
-        <p class="build-stamp">App build v23 · 2 Dec 2026</p>
+        <noscript><div class="form-error show">JavaScript is turned off or blocked in this view, so sign-in cannot work. Please open the app from its hosting link in a normal browser tab.</div></noscript>
+        <p class="build-stamp">App build v26 · 2 Dec 2026</p>
       </section>
 
       <!-- ================= SHELL ================= -->
@@ -1032,6 +1207,24 @@ service cloud.firestore {
         </div>
       </div>
 
+
+      <!-- ================= INVOICE / RECEIPT ================= -->
+      <div id="receipt-backdrop" hidden>
+        <div id="receipt-sheet" role="dialog" aria-modal="true" aria-label="Invoice / Receipt">
+          <div class="sheet-grip"></div>
+          <h2 id="receipt-title">Invoice / Receipt</h2>
+          <label class="field"><span>Customer Name - Optional</span><input class="input" id="rc-customer-name" type="text" placeholder="Customer name" autocomplete="off" /></label>
+          <label class="field"><span>Customer Phone - Optional</span><input class="input" id="rc-customer-phone" type="tel" placeholder="01XXXXXXXXX" autocomplete="off" inputmode="tel" /></label>
+          <div id="receipt-card"></div>
+          <div class="form-error" id="rc-error"></div>
+          <div class="receipt-actions">
+            <button class="btn" type="button" id="receipt-print">Print</button>
+            <button class="btn secondary" type="button" id="receipt-save-jpg">Save as JPG</button>
+            <button class="btn ghost" type="button" id="receipt-close">Close</button>
+          </div>
+        </div>
+      </div>
+
       <!-- ================= DELETE CONFIRMATION (owner only) ================= -->
       <div id="confirm-backdrop" hidden>
         <div id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
@@ -1145,14 +1338,14 @@ service cloud.firestore {
        The build stamp must match the line printed under the login
        form, so a screenshot alone shows which build is running.
        ============================================================ */
-    window.__hmcBuild = 'v22';
+    window.__hmcBuild = 'v26';
     window.__hmcLoginReady = false;
     window.__hmcShowLoginError = function (msg) {
       var err = document.getElementById('login-error');
       if (err) { err.textContent = msg; err.classList.add('show'); }
     };
     window.__hmcBootHelp = function () {
-      return 'Please reload the app. If you opened a saved or exported copy of this page, reopen the app from Muse instead so the latest build (' + window.__hmcBuild + ') loads.';
+      return 'Please reload the app. If it keeps happening, reopen it from your hosting link in a normal browser tab (not a saved copy or file preview) and clear the browser cache so the latest build (' + window.__hmcBuild + ') loads.';
     };
     window.addEventListener('error', function (ev) {
       // Runtime script errors only — resource-load errors (a
@@ -1164,7 +1357,16 @@ service cloud.firestore {
         window.__hmcShowLoginError('The app hit a startup error' + (ev && ev.message ? ': ' + ev.message : '') + '. ' + window.__hmcBootHelp());
       }
     });
-    document.addEventListener('DOMContentLoaded', function () {
+    // Attach the fallback + watchdog IMMEDIATELY, not on
+    // DOMContentLoaded: this script sits after the login form in
+    // the document, so the form already exists. Waiting for
+    // DOMContentLoaded left a silent hole — in embedded/file
+    // previews that inject this page after DOMContentLoaded has
+    // already fired, the event never comes again, so neither the
+    // fallback, the watchdog, nor the real handler ever attached
+    // and Sign in did literally nothing: no "Signing in…", no
+    // error. Running now closes that hole in every context.
+    (function () {
       var form = document.getElementById('login-form');
       if (form) {
         form.addEventListener('submit', function (ev) {
@@ -1183,7 +1385,7 @@ service cloud.firestore {
           window.__hmcShowLoginError('The app did not finish starting (build ' + window.__hmcBuild + '). ' + window.__hmcBootHelp());
         }
       }, 3000);
-    });
+    })();
 </script>
 <script>
     'use strict';
@@ -1698,9 +1900,10 @@ service cloud.firestore {
             var ppDoc=await fbDb.collection('medicine_prices').doc(String(d.id)).get(); var pp5=ppDoc.exists?Number((ppDoc.data()||{}).purchasePrice)||0:0;
             if(me5.role==='staff' && price5<pp5) return fail('Sale blocked: Selling price is below the allowed limit.');
             var others5=(d.othersAmount===''||d.othersAmount==null||d.othersAmount===undefined||isNaN(Number(d.othersAmount)))?0:Math.max(0,Math.round(Number(d.othersAmount)*100)/100);
+            var customerName5=String(d.customerName||'').trim(); var customerPhone5=String(d.customerPhone||'').trim(); if(customerPhone5 && !/^[+0-9\s-]+$/.test(customerPhone5)) return fail('Customer phone can contain only digits, +, - and spaces.');
             await ref5.update({stock:(Number(cur5.stock)||0)-qty5, sold:(Number(cur5.sold!=null?cur5.sold:cur5.totalSold)||0)+qty5, updatedAt:new Date().toISOString()});
             var total5=Math.round(((price5*qty5)+others5)*100)/100; var txn5=fbTxnId(); var ts5=new Date().toISOString();
-            await fbWriteTx({transactionId:txn5, timestamp:ts5, type:'sale', userName:me5.username, userRole:me5.role, items:[{medicineId:String(d.id), medicineName:String(cur5.name||''), quantity:qty5, unitPrice:price5, lineTotal:Math.round(price5*qty5*100)/100}], othersAmount:others5, othersRefund:0, netTotal:total5, actionLabel:'SELL'});
+            await fbWriteTx({transactionId:txn5, timestamp:ts5, type:'sale', userName:me5.username, userRole:me5.role, customerName:customerName5, customerPhone:customerPhone5, items:[{medicineId:String(d.id), medicineName:String(cur5.name||''), quantity:qty5, unitPrice:price5, lineTotal:Math.round(price5*qty5*100)/100}], othersAmount:others5, othersRefund:0, netTotal:total5, actionLabel:'SELL'});
             var fresh5=await ref5.get(); fbCachePrices[String(d.id)]=pp5; return ok(fbMedObj(fresh5.id, fresh5.data()||{}, me5.role));
           }
           case 'sellBill': {
@@ -1716,6 +1919,7 @@ service cloud.firestore {
             }
             for(var bj=0; bj<linesB.length; bj++){ if(needB[linesB[bj].id]>(Number(linesB[bj].cur.stock)||0)) return fail('Not enough stock for '+String(linesB[bj].cur.name||'')+'. Only '+(Number(linesB[bj].cur.stock)||0)+' available.'); }
             var othersB=(d.othersAmount===''||d.othersAmount==null||d.othersAmount===undefined||isNaN(Number(d.othersAmount)))?0:Math.max(0,Math.round(Number(d.othersAmount)*100)/100);
+            var customerNameB=String(d.customerName||'').trim(); var customerPhoneB=String(d.customerPhone||'').trim(); if(customerPhoneB && !/^[+0-9\s-]+$/.test(customerPhoneB)) return fail('Customer phone can contain only digits, +, - and spaces.');
             var txnB=fbTxnId(), tsB=new Date().toISOString(), grandB=othersB, itemsB=[];
             // Apply stock updates sequentially (aggregated duplicates handled by re-reading)
             var applied={};
@@ -1723,8 +1927,8 @@ service cloud.firestore {
               await refBk.update({stock:(Number(curBk.stock)||0)-lnB.qty, sold:(Number(curBk.sold!=null?curBk.sold:curBk.totalSold)||0)+lnB.qty, updatedAt:tsB});
               var lineTotB=Math.round(lnB.qty*lnB.price*100)/100; grandB+=lineTotB; itemsB.push({medicineId:lnB.id, medicineName:String(lnB.cur.name||''), quantity:lnB.qty, unitPrice:lnB.price, lineTotal:lineTotB}); }
             grandB=Math.round(grandB*100)/100;
-            await fbWriteTx({transactionId:txnB, timestamp:tsB, type:'sale', userName:meB.username, userRole:meB.role, items:itemsB, othersAmount:othersB, othersRefund:0, netTotal:grandB, actionLabel:'SELL'});
-            return ok({transactionId:txnB, timestamp:tsB, items:itemsB, othersAmount:othersB, total:grandB});
+            await fbWriteTx({transactionId:txnB, timestamp:tsB, type:'sale', userName:meB.username, userRole:meB.role, customerName:customerNameB, customerPhone:customerPhoneB, items:itemsB, othersAmount:othersB, othersRefund:0, netTotal:grandB, actionLabel:'SELL'});
+            return ok({transactionId:txnB, timestamp:tsB, items:itemsB, othersAmount:othersB, customerName:customerNameB, customerPhone:customerPhoneB, total:grandB});
           }
           case 'return': case 'returnMedicine': {
             var meR=await fbAuth(d.token); var refR=fbDb.collection('medicines').doc(String(d.id)); var docR=await refR.get(); if(!docR.exists) return fail('Medicine not found.');
@@ -1778,13 +1982,13 @@ service cloud.firestore {
                 var rUnits=0, rVal=0; items.forEach(function(it){ rUnits+=Number(it.quantity)||0; rVal+=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); });
                 if(inMonth){ monAmt-=rVal+oRefund; monRefund+=oRefund; monRetAmt+=rVal+oRefund; monUnits-=rUnits; monRetUnits+=rUnits; items.forEach(function(it){ var g=grpM(it, Number(it.unitPrice)||0); var lv=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); g.returnedQuantity+=Number(it.quantity)||0; g.returnedValue+=lv; g.quantity-=Number(it.quantity)||0; g.totalValue-=lv; }); if(items.length) groupsM[Object.keys(groupsM).find(function(k){return groupsM[k].medicineId===(items[0].medicineId||'');})] && (groupsM[Object.keys(groupsM).find(function(k){return groupsM[k].medicineId===(items[0].medicineId||'');})].othersRefund+=oRefund); }
                 if(inDay){ totAmt-=rVal+oRefund; totRefund+=oRefund; totRetAmt+=rVal+oRefund; totUnits-=rUnits; totRetUnits+=rUnits;
-                  txBoxes.push({transactionId:String(tx.transactionId||''), timestamp:ts, username:String(tx.userName||tx.username||''), sellerName:dispDa[String(tx.userName||tx.username||'').toLowerCase()]||String(tx.userName||''), role:String(tx.userRole||tx.role||''), type:'return', items:items.map(function(it){ return {medicineId:it.medicineId||'', medicineName:it.medicineName||'', quantity:Number(it.quantity)||0, unitPrice:Number(it.unitPrice)||0, lineTotal:Math.round(Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0))*100)/100}; }), othersAmount:0, othersRefund:oRefund, total:-(rVal+oRefund)}); }
+                  txBoxes.push({transactionId:String(tx.transactionId||''), timestamp:ts, username:String(tx.userName||tx.username||''), sellerName:dispDa[String(tx.userName||tx.username||'').toLowerCase()]||String(tx.userName||''), role:String(tx.userRole||tx.role||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||''), type:'return', items:items.map(function(it){ return {medicineId:it.medicineId||'', medicineName:it.medicineName||'', quantity:Number(it.quantity)||0, unitPrice:Number(it.unitPrice)||0, lineTotal:Math.round(Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0))*100)/100}; }), othersAmount:0, othersRefund:oRefund, total:-(rVal+oRefund)}); }
                 return;
               }
               var sUnits=0, sVal=0; items.forEach(function(it){ sUnits+=Number(it.quantity)||0; sVal+=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); });
               if(inMonth){ monAmt+=sVal+others; monOthers+=others; monUnits+=sUnits; monKeys[String(tx.transactionId||Math.random())]=true; items.forEach(function(it){ var g2=grpM(it, Number(it.unitPrice)||0); var lv2=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); g2.soldQuantity+=Number(it.quantity)||0; g2.soldValue+=lv2; g2.quantity+=Number(it.quantity)||0; g2.totalValue+=lv2; }); }
               if(inDay){ totAmt+=sVal+others; totOthers+=others; totUnits+=sUnits; dayKeys[String(tx.transactionId||Math.random())]=true;
-                txBoxes.push({transactionId:String(tx.transactionId||''), timestamp:ts, username:String(tx.userName||tx.username||''), sellerName:dispDa[String(tx.userName||tx.username||'').toLowerCase()]||String(tx.userName||''), role:String(tx.userRole||tx.role||''), type:'sale', items:items.map(function(it){ return {medicineId:it.medicineId||'', medicineName:it.medicineName||'', quantity:Number(it.quantity)||0, unitPrice:Number(it.unitPrice)||0, lineTotal:Math.round(Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0))*100)/100}; }), othersAmount:others, othersRefund:0, total:sVal+others}); }
+                txBoxes.push({transactionId:String(tx.transactionId||''), timestamp:ts, username:String(tx.userName||tx.username||''), sellerName:dispDa[String(tx.userName||tx.username||'').toLowerCase()]||String(tx.userName||''), role:String(tx.userRole||tx.role||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||''), type:'sale', items:items.map(function(it){ return {medicineId:it.medicineId||'', medicineName:it.medicineName||'', quantity:Number(it.quantity)||0, unitPrice:Number(it.unitPrice)||0, lineTotal:Math.round(Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0))*100)/100}; }), othersAmount:others, othersRefund:0, total:sVal+others}); }
             });
             txBoxes.sort(function(a,b){ return new Date(b.timestamp).getTime()-new Date(a.timestamp).getTime(); });
             txBoxes.forEach(function(tx){ tx.total=Math.round(tx.total*100)/100; tx.othersAmount=Math.round(tx.othersAmount*100)/100; tx.othersRefund=Math.round(tx.othersRefund*100)/100; });
@@ -1808,7 +2012,7 @@ service cloud.firestore {
               var act=label||actionMap[type]||type;
               var items=Array.isArray(tx.items)&&tx.items.length?tx.items:[{medicineName:'', quantity:0}];
               items.forEach(function(it, idx){
-                outL.push({timestamp:tx.timestamp||'', username:String(tx.userName||tx.username||''), role:String(tx.userRole||tx.role||''), action:act, medicineName:String(it.medicineName||''), quantity:Number(it.quantity)||0, details: type==='sale' ? ('Sale recorded · Selling price ৳'+(Number(it.unitPrice)||0)+' · Total ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersAmount)>0 ? ' · Others ৳'+tx.othersAmount : '')) : type==='return' ? ('Return recorded · Refund price ৳'+(Number(it.unitPrice)||0)+' · Refund ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersRefund)>0 ? ' · Others Refund ৳'+tx.othersRefund : '')) : act, medicineId:String(it.medicineId||''), unitSellingPrice:Number(it.unitPrice)||0, actualSellingPrice:Number(it.unitPrice)||0, othersAmount: idx===0?(Number(tx.othersAmount)||0):0, othersRefund: idx===0?(Number(tx.othersRefund)||0):0, transactionId:String(tx.transactionId||'')});
+                outL.push({timestamp:tx.timestamp||'', username:String(tx.userName||tx.username||''), role:String(tx.userRole||tx.role||''), action:act, medicineName:String(it.medicineName||''), quantity:Number(it.quantity)||0, details: type==='sale' ? ('Sale recorded · Selling price ৳'+(Number(it.unitPrice)||0)+' · Total ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersAmount)>0 ? ' · Others ৳'+tx.othersAmount : '')) : type==='return' ? ('Return recorded · Refund price ৳'+(Number(it.unitPrice)||0)+' · Refund ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersRefund)>0 ? ' · Others Refund ৳'+tx.othersRefund : '')) : act, medicineId:String(it.medicineId||''), unitSellingPrice:Number(it.unitPrice)||0, actualSellingPrice:Number(it.unitPrice)||0, othersAmount: idx===0?(Number(tx.othersAmount)||0):0, othersRefund: idx===0?(Number(tx.othersRefund)||0):0, transactionId:String(tx.transactionId||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||'')});
               });
             });
             return ok(outL.slice(0,limit));
@@ -2027,8 +2231,11 @@ service cloud.firestore {
       // bill bar, and any open bill sheet.
       bill = [];
       billOthers = 0;
+      billCustomerName = '';
+      billCustomerPhone = '';
       updateBillBar();
       closeBill();
+      closeReceipt();
       closeDeleteConfirm();
       closeSheet();
       var dashBtnOut = $('nav-dashboard');
@@ -2412,6 +2619,10 @@ service cloud.firestore {
         html += '<label class="field"><span>Others / Extra Items (৳) - Optional</span>' +
                 '<input class="input" id="q-others" type="number" min="0" step="any" placeholder="0 — leave blank if none" inputmode="decimal" /></label>' +
                 '<p class="qty-note" style="text-align:left; margin-top:6px">For unlisted / miscellaneous items sold with this medicine. Does not change stock.</p>';
+        html += '<label class="field"><span>Customer Name - Optional</span>' +
+                '<input class="input" id="q-customer-name" type="text" placeholder="Customer name" autocomplete="off" /></label>' +
+                '<label class="field"><span>Customer Phone - Optional</span>' +
+                '<input class="input" id="q-customer-phone" type="tel" placeholder="01XXXXXXXXX" autocomplete="off" inputmode="tel" /></label>';
         if (isOwner) {
           html += '<div class="price-alert" id="q-price-alert" role="alert"></div>';
         }
@@ -2604,11 +2815,24 @@ service cloud.firestore {
         }
         // Blank / omitted = 0 (strictly optional).
       }
+      var customerName = '';
+      var customerPhone = '';
+      if (kind === 'sell') {
+        var cnEl = $('q-customer-name'), cpEl = $('q-customer-phone');
+        customerName = cnEl ? String(cnEl.value || '').trim() : '';
+        customerPhone = cpEl ? String(cpEl.value || '').trim() : '';
+        if (!validCustomerPhone(customerPhone)) {
+          showFormError('q-error', 'Customer phone can contain only digits, +, - and spaces.');
+          return;
+        }
+      }
       var payload = { id: m.id, quantity: qty };
       var action = 'sell';
       if (kind === 'sell') {
         payload.othersAmount = othersAmount;
         payload.actualSellingPrice = actualSellingPrice;
+        payload.customerName = customerName;
+        payload.customerPhone = customerPhone;
       }
       if (kind === 'return') {
         action = 'return';
@@ -2660,6 +2884,8 @@ service cloud.firestore {
        item is below it (nothing is sold). */
     var bill = [];      // {id, name, company, qty, price, stock, purchasePrice?}
     var billOthers = 0; // the ONE Others amount for the whole bill
+    var billCustomerName = '';
+    var billCustomerPhone = '';
 
     function billTotals() {
       var units = 0, amount = 0;
@@ -2687,6 +2913,15 @@ service cloud.firestore {
       var price = rawPrice === '' ? (Number(m.minSellingPrice) || 0) : Number(rawPrice);
       if (isNaN(price) || price < 0) { showFormError('q-error', 'Selling price must be 0 or more.'); return; }
       price = Math.round(price * 100) / 100;
+      var cnElB = $('q-customer-name'), cpElB = $('q-customer-phone');
+      var carryName = cnElB ? String(cnElB.value || '').trim() : '';
+      var carryPhone = cpElB ? String(cpElB.value || '').trim() : '';
+      if (!validCustomerPhone(carryPhone)) {
+        showFormError('q-error', 'Customer phone can contain only digits, +, - and spaces.');
+        return;
+      }
+      if (carryName && !billCustomerName) billCustomerName = carryName;
+      if (carryPhone && !billCustomerPhone) billCustomerPhone = carryPhone;
       // Merge with an existing line for the same medicine and
       // check the COMBINED quantity against stock.
       var existing = null;
@@ -2767,7 +3002,12 @@ service cloud.firestore {
         '<label class="field"><span>Others / Extra Items (৳) - Optional</span>' +
           '<input class="input" id="bill-others" type="number" min="0" step="any" placeholder="0 — leave blank if none" value="' + (billOthers > 0 ? esc(billOthers) : '') + '" inputmode="decimal" /></label>' +
         '<p class="qty-note" style="text-align:left; margin-top:6px">Charged once for the whole bill, for unlisted / miscellaneous items. Does not change stock.</p>' +
+        '<label class="field"><span>Customer Name - Optional</span>' +
+          '<input class="input" id="bill-customer-name" type="text" placeholder="Customer name" autocomplete="off" value="' + esc(billCustomerName) + '" /></label>' +
+        '<label class="field"><span>Customer Phone - Optional</span>' +
+          '<input class="input" id="bill-customer-phone" type="tel" placeholder="01XXXXXXXXX" autocomplete="off" inputmode="tel" value="' + esc(billCustomerPhone) + '" /></label>' +
         '<div class="bill-summary" id="bill-summary">' + billSummaryHtml() + '</div>' +
+        '<button class="btn secondary" type="button" id="bill-preview-receipt" style="margin-top:12px">Preview Invoice / Receipt</button>' +
         '<div class="form-error" id="bill-error"></div>' +
         '<button class="btn sell" type="button" id="bill-confirm" style="margin-top:12px">Confirm Sale — ' + esc(fmtMoney(billTotals().net)) + '</button>' +
         '<div style="display:flex; gap:10px; margin-top:10px">' +
@@ -2835,9 +3075,38 @@ service cloud.firestore {
         $('bill-confirm').textContent = 'Confirm Sale — ' + fmtMoney(billTotals().net);
         updateBillBar();
       });
+      $('bill-customer-name').addEventListener('input', function () {
+        billCustomerName = String($('bill-customer-name').value || '').trim();
+      });
+      $('bill-customer-phone').addEventListener('input', function () {
+        billCustomerPhone = String($('bill-customer-phone').value || '').trim();
+      });
+      $('bill-preview-receipt').addEventListener('click', function () {
+        billCustomerName = String($('bill-customer-name').value || '').trim();
+        billCustomerPhone = String($('bill-customer-phone').value || '').trim();
+        if (!validCustomerPhone(billCustomerPhone)) {
+          showFormError('bill-error', 'Customer phone can contain only digits, +, - and spaces.');
+          return;
+        }
+        openReceipt({
+          transactionId: 'PREVIEW',
+          timestamp: new Date().toISOString(),
+          sellerName: session ? (session.displayName || session.username || '') : '',
+          type: 'sale',
+          customerName: billCustomerName,
+          customerPhone: billCustomerPhone,
+          items: bill.map(function (it) {
+            return { medicineName: it.name, quantity: it.qty, unitPrice: it.price,
+                     lineTotal: Math.round(it.qty * it.price * 100) / 100 };
+          }),
+          othersAmount: billOthers,
+          othersRefund: 0,
+          total: billTotals().net
+        });
+      });
       $('bill-continue').addEventListener('click', closeBill);
       $('bill-clear').addEventListener('click', function () {
-        bill = []; billOthers = 0; updateBillBar(); renderBill();
+        bill = []; billOthers = 0; billCustomerName = ''; billCustomerPhone = ''; updateBillBar(); renderBill();
       });
       $('bill-confirm').addEventListener('click', confirmBill);
     }
@@ -2856,11 +3125,20 @@ service cloud.firestore {
           return;
         }
       }
+      var bcNameEl = $('bill-customer-name'), bcPhoneEl = $('bill-customer-phone');
+      if (bcNameEl) billCustomerName = String(bcNameEl.value || '').trim();
+      if (bcPhoneEl) billCustomerPhone = String(bcPhoneEl.value || '').trim();
+      if (!validCustomerPhone(billCustomerPhone)) {
+        showFormError('bill-error', 'Customer phone can contain only digits, +, - and spaces.');
+        return;
+      }
       var payload = {
         items: bill.map(function (it) {
           return { id: it.id, quantity: it.qty, actualSellingPrice: it.price };
         }),
-        othersAmount: billOthers
+        othersAmount: billOthers,
+        customerName: billCustomerName,
+        customerPhone: billCustomerPhone
       };
       var itemCount = bill.length;
       var confirmBtn = $('bill-confirm');
@@ -2878,7 +3156,7 @@ service cloud.firestore {
         }
         var txn = (res.data && res.data.transactionId) || '';
         var total = res.data && res.data.total !== undefined ? res.data.total : billTotals().net;
-        bill = []; billOthers = 0;
+        bill = []; billOthers = 0; billCustomerName = ''; billCustomerPhone = '';
         updateBillBar();
         closeBill();
         toast('Bill confirmed' + (txn ? ' (' + txn + ')' : '') + ' — ' + itemCount +
@@ -2886,6 +3164,240 @@ service cloud.firestore {
         loadMedicines();
         refreshDashboardAfterSale();
       });
+    }
+
+
+    /* ---------------- Invoice / Receipt ----------------
+       Lightweight receipt modal: Print uses print CSS (only the
+       white receipt card, ~80mm thermal width); Save as JPG
+       hand-draws the same receipt on a canvas. No external
+       libraries, nothing is uploaded. */
+    function validCustomerPhone(v) {
+      var t = String(v || '').trim();
+      return !t || /^[+0-9\s-]+$/.test(t);
+    }
+    var currentReceipt = null;
+    function receiptDateTime(iso) {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) +
+        ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+    function closeReceipt() {
+      var bd = $('receipt-backdrop');
+      if (bd) bd.hidden = true;
+    }
+    function receiptTotalAbs(r) {
+      if (r.total !== undefined && r.total !== null && !isNaN(Number(r.total))) {
+        return Math.abs(Math.round(Number(r.total) * 100) / 100);
+      }
+      var sum = 0;
+      (r.items || []).forEach(function (it) {
+        sum += Number(it.lineTotal != null ? it.lineTotal : (Number(it.quantity) || 0) * (Number(it.unitPrice) || 0)) || 0;
+      });
+      sum += r.type === 'return' ? (Number(r.othersRefund) || 0) : (Number(r.othersAmount) || 0);
+      return Math.round(sum * 100) / 100;
+    }
+    function renderReceiptCard() {
+      if (!currentReceipt) return;
+      var r = currentReceipt;
+      var nameEl = $('rc-customer-name'), phoneEl = $('rc-customer-phone');
+      if (nameEl) r.customerName = String(nameEl.value || '').trim();
+      if (phoneEl) r.customerPhone = String(phoneEl.value || '').trim();
+      var isRet = r.type === 'return';
+      $('receipt-title').textContent = isRet ? 'Return / Refund Receipt' : 'Invoice / Receipt';
+      var rows = (r.items || []).map(function (it) {
+        var qty = Number(it.quantity) || 0;
+        var unit = Number(it.unitPrice) || 0;
+        var amt = Number(it.lineTotal != null ? it.lineTotal : qty * unit) || 0;
+        return '<tr><td>' + esc(it.medicineName || '') + '</td>' +
+          '<td class="num">' + esc(qty) + '</td>' +
+          '<td class="num">' + esc(fmtMoney(unit)) + '</td>' +
+          '<td class="num">' + esc(fmtMoney(amt)) + '</td></tr>';
+      }).join('');
+      if (!isRet && Number(r.othersAmount) > 0) {
+        rows += '<tr><td>Others</td><td class="num">—</td><td class="num">—</td>' +
+          '<td class="num">' + esc(fmtMoney(r.othersAmount)) + '</td></tr>';
+      }
+      if (isRet && Number(r.othersRefund) > 0) {
+        rows += '<tr><td>Others Refund</td><td class="num">—</td><td class="num">—</td>' +
+          '<td class="num">' + esc(fmtMoney(r.othersRefund)) + '</td></tr>';
+      }
+      var meta = '';
+      if (r.transactionId) meta += '<div>Receipt / Transaction ID: <b>' + esc(r.transactionId) + '</b></div>';
+      meta += '<div>Date / Time: ' + esc(receiptDateTime(r.timestamp)) + '</div>';
+      if (r.sellerName) meta += '<div>Served by: ' + esc(r.sellerName) + '</div>';
+      if (r.customerName) meta += '<div>Customer: ' + esc(r.customerName) + '</div>';
+      if (r.customerPhone) meta += '<div>Phone: ' + esc(r.customerPhone) + '</div>';
+      $('receipt-card').innerHTML =
+        '<div class="rc-shop">Hasib Medicine Corner</div>' +
+        '<div class="rc-kind">' + (isRet ? 'Return / Refund Receipt' : 'Invoice / Receipt') + '</div>' +
+        '<div class="rc-meta">' + meta + '</div>' +
+        '<table><thead><tr><th>Medicine</th><th class="num">Qty</th>' +
+        '<th class="num">Unit Price</th><th class="num">Amount</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>' +
+        '<div class="rc-total"><span>' + (isRet ? 'Total Refund' : 'Grand Total') + '</span>' +
+        '<span>' + esc(fmtMoney(receiptTotalAbs(r))) + '</span></div>' +
+        '<div class="rc-thanks">Thank you — get well soon.</div>';
+    }
+    function receiptPhoneOk() {
+      var phoneEl = $('rc-customer-phone');
+      var phone = phoneEl ? String(phoneEl.value || '').trim() : '';
+      var err = $('rc-error');
+      if (!validCustomerPhone(phone)) {
+        if (err) {
+          err.textContent = 'Customer phone can contain only digits, +, - and spaces.';
+          err.classList.add('show');
+        }
+        return false;
+      }
+      if (err) { err.textContent = ''; err.classList.remove('show'); }
+      return true;
+    }
+    function openReceipt(data) {
+      currentReceipt = {
+        transactionId: String((data && data.transactionId) || ''),
+        timestamp: (data && data.timestamp) || new Date().toISOString(),
+        sellerName: String((data && (data.sellerName || data.username)) || ''),
+        type: data && data.type === 'return' ? 'return' : 'sale',
+        customerName: String((data && data.customerName) || ''),
+        customerPhone: String((data && data.customerPhone) || ''),
+        items: (data && data.items) || [],
+        othersAmount: Number(data && data.othersAmount) || 0,
+        othersRefund: Number(data && data.othersRefund) || 0,
+        total: data ? data.total : undefined
+      };
+      $('rc-customer-name').value = currentReceipt.customerName;
+      $('rc-customer-phone').value = currentReceipt.customerPhone;
+      var err = $('rc-error');
+      if (err) { err.textContent = ''; err.classList.remove('show'); }
+      renderReceiptCard();
+      $('rc-customer-name').oninput = renderReceiptCard;
+      $('rc-customer-phone').oninput = renderReceiptCard;
+      $('receipt-close').onclick = closeReceipt;
+      $('receipt-print').onclick = function () {
+        if (!receiptPhoneOk()) return;
+        renderReceiptCard();
+        window.print();
+      };
+      $('receipt-save-jpg').onclick = function () {
+        if (!receiptPhoneOk()) return;
+        renderReceiptCard();
+        saveReceiptJpg();
+      };
+      $('receipt-backdrop').onclick = function (ev) {
+        if (ev.target === $('receipt-backdrop')) closeReceipt();
+      };
+      $('receipt-backdrop').hidden = false;
+    }
+    function saveReceiptJpg() {
+      if (!currentReceipt) return;
+      var r = currentReceipt;
+      var isRet = r.type === 'return';
+      var W = 840, PAD = 48, CW = W - PAD * 2;
+      var measure = document.createElement('canvas').getContext('2d');
+      function wrap(text, font, maxW) {
+        measure.font = font;
+        var words = String(text || '').split(/\s+/).filter(Boolean);
+        if (!words.length) return [''];
+        var lines = [], line = words[0];
+        for (var i = 1; i < words.length; i++) {
+          var test = line + ' ' + words[i];
+          if (measure.measureText(test).width > maxW && line) { lines.push(line); line = words[i]; }
+          else line = test;
+        }
+        lines.push(line);
+        return lines;
+      }
+      var nameW = 360;
+      var itemRows = (r.items || []).map(function (it) {
+        var qty = Number(it.quantity) || 0;
+        var unit = Number(it.unitPrice) || 0;
+        var amt = Number(it.lineTotal != null ? it.lineTotal : qty * unit) || 0;
+        return { lines: wrap(it.medicineName || '', '30px sans-serif', nameW),
+                 qty: String(qty), unit: fmtMoney(unit), amt: fmtMoney(amt) };
+      });
+      if (!isRet && Number(r.othersAmount) > 0) {
+        itemRows.push({ lines: ['Others'], qty: '—', unit: '—', amt: fmtMoney(r.othersAmount) });
+      }
+      if (isRet && Number(r.othersRefund) > 0) {
+        itemRows.push({ lines: ['Others Refund'], qty: '—', unit: '—', amt: fmtMoney(r.othersRefund) });
+      }
+      var metaLines = [];
+      if (r.transactionId) metaLines.push('Receipt / Transaction ID: ' + r.transactionId);
+      metaLines.push('Date / Time: ' + receiptDateTime(r.timestamp));
+      if (r.sellerName) metaLines.push('Served by: ' + r.sellerName);
+      if (r.customerName) metaLines.push('Customer: ' + r.customerName);
+      if (r.customerPhone) metaLines.push('Phone: ' + r.customerPhone);
+      var metaWrapped = [];
+      metaLines.forEach(function (m) {
+        wrap(m, '29px sans-serif', CW).forEach(function (l) { metaWrapped.push(l); });
+      });
+      var H = PAD + 52 + 42 + 24 + metaWrapped.length * 40 + 24 + 46;
+      itemRows.forEach(function (row) { H += Math.max(1, row.lines.length) * 40 + 8; });
+      H += 24 + 56 + 52 + PAD;
+      var canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#111111'; ctx.textBaseline = 'top';
+      var y = PAD;
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 44px sans-serif';
+      ctx.fillText('Hasib Medicine Corner', W / 2, y); y += 56;
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(isRet ? 'Return / Refund Receipt' : 'Invoice / Receipt', W / 2, y); y += 48;
+      function dashed() {
+        ctx.save(); ctx.strokeStyle = '#888888'; ctx.lineWidth = 2;
+        ctx.setLineDash([8, 7]); ctx.beginPath();
+        ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); ctx.restore(); y += 18;
+      }
+      dashed();
+      ctx.textAlign = 'left'; ctx.font = '29px sans-serif';
+      metaWrapped.forEach(function (l) { ctx.fillText(l, PAD, y); y += 40; });
+      y += 6; dashed();
+      ctx.font = 'bold 27px sans-serif';
+      ctx.fillText('Medicine', PAD, y);
+      ctx.textAlign = 'right';
+      ctx.fillText('Qty', PAD + 470, y);
+      ctx.fillText('Unit Price', PAD + 620, y);
+      ctx.fillText('Amount', W - PAD, y);
+      y += 42; dashed();
+      ctx.font = '30px sans-serif';
+      itemRows.forEach(function (row) {
+        ctx.textAlign = 'left';
+        row.lines.forEach(function (l, li) { ctx.fillText(l, PAD, y + li * 40); });
+        ctx.textAlign = 'right';
+        ctx.fillText(row.qty, PAD + 470, y);
+        ctx.fillText(row.unit, PAD + 620, y);
+        ctx.fillText(row.amt, W - PAD, y);
+        y += Math.max(1, row.lines.length) * 40 + 8;
+      });
+      y += 6; dashed();
+      ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(isRet ? 'Total Refund' : 'Grand Total', PAD, y);
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtMoney(receiptTotalAbs(r)), W - PAD, y);
+      y += 58;
+      ctx.font = '27px sans-serif'; ctx.fillStyle = '#555555'; ctx.textAlign = 'center';
+      ctx.fillText('Thank you — get well soon.', W / 2, y);
+      var safeId = String(r.transactionId || 'receipt').replace(/[^A-Za-z0-9-_]+/g, '-');
+      var filename = 'hasib-medicine-corner-receipt-' + safeId + '.jpg';
+      function download(url) {
+        var a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+      if (canvas.toBlob) {
+        canvas.toBlob(function (blob) {
+          if (!blob) { download(canvas.toDataURL('image/jpeg', 0.92)); return; }
+          var url = URL.createObjectURL(blob);
+          download(url);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        }, 'image/jpeg', 0.92);
+      } else {
+        download(canvas.toDataURL('image/jpeg', 0.92));
+      }
     }
 
     /* ---------------- Dashboard (owner only) ---------------- */
@@ -3054,7 +3566,7 @@ service cloud.firestore {
           '</div>';
         return;
       }
-      wrap.innerHTML = '<div class="tx-list">' + txs.map(function (tx) {
+      wrap.innerHTML = '<div class="tx-list">' + txs.map(function (tx, txIndex) {
         var isRet = tx.type === 'return';
         var sign = isRet ? '−' : '';
         var lines = (tx.items || []).map(function (it) {
@@ -3072,10 +3584,21 @@ service cloud.firestore {
           '<span class="tx-seller">' + esc(tx.sellerName || tx.username || '') + '</span>' +
           (isRet ? '<span class="tx-badge">Return</span>' : '') + '</div>' +
           (tx.transactionId ? '<div class="tx-id">' + esc(tx.transactionId) + '</div>' : '') +
+          ((tx.customerName || tx.customerPhone)
+            ? '<div class="tx-customer">Customer: ' + esc(tx.customerName || '') +
+              (tx.customerName && tx.customerPhone ? ' · ' : '') + esc(tx.customerPhone || '') + '</div>'
+            : '') +
           '<div class="tx-lines">' + lines + '</div>' +
           '<div class="tx-foot"><span>Net Total</span><span>' + esc(signedMoney(tx.total)) + '</span></div>' +
+          '<button class="btn secondary small tx-receipt-btn" type="button" data-tx-receipt="' + txIndex + '">Invoice / Receipt</button>' +
           '</div>';
       }).join('') + '</div>';
+      wrap.querySelectorAll('[data-tx-receipt]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var tx = txs[Number(b.getAttribute('data-tx-receipt'))];
+          if (tx) openReceipt(tx);
+        });
+      });
     }
     // MONTHLY view: product-wise NET breakdown for the whole
     // selected month (sold − returns), sorted by highest net
@@ -3153,7 +3676,7 @@ service cloud.firestore {
           wrap.innerHTML = '<div class="empty-state">No activity yet. Sales and stock additions will appear here.</div>';
           return;
         }
-        wrap.innerHTML = logs.map(function (l) {
+        wrap.innerHTML = logs.map(function (l, logIndex) {
           var isSell = l.action === 'SELL';
           var isReturn = l.action === 'Return' || l.action === 'RETURN';
           var isAdd = l.action === 'ADD_STOCK';
@@ -3187,12 +3710,67 @@ service cloud.firestore {
           if ((isSell || isReturn) && l.transactionId && detailsTxt.indexOf(l.transactionId) === -1) {
             detailsTxt = (detailsTxt ? detailsTxt + ' · ' : '') + l.transactionId;
           }
+          if ((isSell || isReturn) && (l.customerName || l.customerPhone)) {
+            detailsTxt = (detailsTxt ? detailsTxt + ' · ' : '') + 'Customer: ' +
+              (l.customerName || '') + (l.customerName && l.customerPhone ? ' · ' : '') +
+              (l.customerPhone || '');
+          }
+          var receiptBtn = (isSell || isReturn)
+            ? '<button class="btn secondary small log-receipt-btn" type="button" data-log-receipt="' + logIndex + '">Invoice / Receipt</button>'
+            : '';
           return '<div class="log-row"><span class="log-dot ' + dotCls + '">' + dotTxt + '</span>' +
             '<span class="lmain"><span class="ltitle">' + title + '</span>' +
             '<span class="lmeta" style="display:block">' + esc(l.username) + ' (' + esc(l.role) + ') · ' +
-            esc(fmtDateTime(l.timestamp)) + (detailsTxt ? '<br />' + esc(detailsTxt) : '') + '</span></span>' +
+            esc(fmtDateTime(l.timestamp)) + (detailsTxt ? '<br />' + esc(detailsTxt) : '') + '</span>' +
+            receiptBtn + '</span>' +
             qtyHtml + '</div>';
         }).join('');
+        wrap.querySelectorAll('[data-log-receipt]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var idx = Number(b.getAttribute('data-log-receipt'));
+            var row = logs[idx];
+            if (!row) return;
+            var isRet = row.action === 'Return' || row.action === 'RETURN';
+            // Group every Activity row sharing this Transaction ID
+            // (same sale/return) back into one bill receipt.
+            var group = row.transactionId
+              ? logs.filter(function (x) {
+                  var xRet = x.action === 'Return' || x.action === 'RETURN';
+                  var xSell = x.action === 'SELL';
+                  return x.transactionId === row.transactionId &&
+                    ((isRet && xRet) || (!isRet && xSell));
+                })
+              : [row];
+            if (!group.length) group = [row];
+            var others = 0, othersRefund = 0, custName = '', custPhone = '';
+            group.forEach(function (x) {
+              if (Number(x.othersAmount) > others) others = Number(x.othersAmount) || 0;
+              if (Number(x.othersRefund) > othersRefund) othersRefund = Number(x.othersRefund) || 0;
+              if (!custName && x.customerName) custName = x.customerName;
+              if (!custPhone && x.customerPhone) custPhone = x.customerPhone;
+            });
+            var items = group.map(function (x) {
+              var qty = Number(x.quantity) || 0;
+              var unit = Number(x.unitSellingPrice != null ? x.unitSellingPrice : x.actualSellingPrice) || 0;
+              return { medicineName: x.medicineName || '', quantity: qty, unitPrice: unit,
+                       lineTotal: Math.round(qty * unit * 100) / 100 };
+            });
+            var total = items.reduce(function (sum, it) { return sum + it.lineTotal; }, 0) +
+              (isRet ? othersRefund : others);
+            openReceipt({
+              transactionId: row.transactionId || '',
+              timestamp: row.timestamp,
+              sellerName: row.username || '',
+              type: isRet ? 'return' : 'sale',
+              customerName: custName,
+              customerPhone: custPhone,
+              items: items,
+              othersAmount: isRet ? 0 : others,
+              othersRefund: isRet ? othersRefund : 0,
+              total: Math.round(total * 100) / 100
+            });
+          });
+        });
       });
     }
 
@@ -4309,17 +4887,31 @@ service cloud.firestore {
       }
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
+    // Start init as soon as the DOM is usable. Normally this
+    // script runs during parsing and DOMContentLoaded is still
+    // ahead; but in embedded/file previews that inject the page
+    // after DOMContentLoaded already fired, waiting for that
+    // event would mean init NEVER runs and Sign in silently does
+    // nothing — so if the document is already parsed, init now.
+    var __hmcInitStarted = false;
+    function __hmcStartInit() {
+      if (__hmcInitStarted) return;
+      __hmcInitStarted = true;
       try { init(); }
       catch (e) {
         // Never let a startup exception die silently on a dead
         // login screen — show it in the login error box (the boot
         // guard's helper, defined by the script before this one).
         if (window.__hmcShowLoginError) {
-          window.__hmcShowLoginError('The app hit a startup error: ' + ((e && e.message) || e) + ' — please reload the app. If it keeps happening, reopen the app from Muse so the latest build loads.');
+          window.__hmcShowLoginError('The app hit a startup error: ' + ((e && e.message) || e) + ' — ' + (window.__hmcBootHelp ? window.__hmcBootHelp() : 'please reload the app.'));
         }
       }
-    });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', __hmcStartInit);
+    } else {
+      __hmcStartInit();
+    }
     </script>
   </body>
 </html>

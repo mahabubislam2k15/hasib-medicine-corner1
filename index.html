@@ -688,11 +688,25 @@
       .receipt-actions .btn { flex: 1; min-width: 130px; }
       @media print {
         @page { size: 80mm auto; margin: 4mm; }
-        body * { visibility: hidden !important; }
-        #receipt-card, #receipt-card * { visibility: visible !important; }
+        /* Remove everything except the receipt card from the printed
+           layout entirely (display:none, not visibility:hidden) so the
+           printout is exactly one copy on one page. */
+        #app > *:not(#receipt-backdrop) { display: none !important; }
+        #receipt-backdrop {
+          position: static !important; display: block !important;
+          background: none !important; padding: 0 !important;
+        }
+        #receipt-sheet {
+          position: static !important; max-height: none !important;
+          overflow: visible !important; box-shadow: none !important;
+          border-radius: 0 !important; padding: 0 !important;
+          width: auto !important; max-width: none !important;
+          background: #fff !important;
+        }
+        #receipt-sheet > *:not(#receipt-card) { display: none !important; }
         #receipt-card {
-          position: absolute; left: 0; top: 0; width: 80mm; max-width: 80mm;
-          margin: 0; border: none; border-radius: 0; padding: 2mm;
+          position: static; width: 72mm; max-width: 72mm;
+          margin: 0; border: none; border-radius: 0; padding: 0;
           background: #fff !important; color: #000 !important;
           -webkit-print-color-adjust: exact; print-color-adjust: exact;
         }
@@ -876,7 +890,7 @@
 
         <button class="text-link" id="login-setup-link" type="button">New here? Open the setup guide →</button>
         <noscript><div class="form-error show">JavaScript is turned off or blocked in this view, so sign-in cannot work. Please open the app from its hosting link in a normal browser tab.</div></noscript>
-        <p class="build-stamp">App build v27 · 2 Dec 2026</p>
+        <p class="build-stamp">App build v28 · 2 Dec 2026</p>
       </section>
 
       <!-- ================= SHELL ================= -->
@@ -1339,7 +1353,7 @@ service cloud.firestore {
        The build stamp must match the line printed under the login
        form, so a screenshot alone shows which build is running.
        ============================================================ */
-    window.__hmcBuild = 'v27';
+    window.__hmcBuild = 'v28';
     window.__hmcLoginReady = false;
     window.__hmcShowLoginError = function (msg) {
       var err = document.getElementById('login-error');

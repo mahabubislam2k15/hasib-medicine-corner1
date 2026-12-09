@@ -321,6 +321,7 @@
         font-size: 0.95rem; line-height: 1.45; text-align: center;
       }
       .live-total b { font-size: 1.08rem; }
+      .live-total s { color: var(--muted); }
       .danger-zone { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
       .danger-zone .qty-note { text-align: left; }
 
@@ -875,7 +876,7 @@
 
         <button class="text-link" id="login-setup-link" type="button">New here? Open the setup guide →</button>
         <noscript><div class="form-error show">JavaScript is turned off or blocked in this view, so sign-in cannot work. Please open the app from its hosting link in a normal browser tab.</div></noscript>
-        <p class="build-stamp">App build v26 · 2 Dec 2026</p>
+        <p class="build-stamp">App build v27 · 2 Dec 2026</p>
       </section>
 
       <!-- ================= SHELL ================= -->
@@ -1338,7 +1339,7 @@ service cloud.firestore {
        The build stamp must match the line printed under the login
        form, so a screenshot alone shows which build is running.
        ============================================================ */
-    window.__hmcBuild = 'v26';
+    window.__hmcBuild = 'v27';
     window.__hmcLoginReady = false;
     window.__hmcShowLoginError = function (msg) {
       var err = document.getElementById('login-error');
@@ -1901,10 +1902,11 @@ service cloud.firestore {
             if(me5.role==='staff' && price5<pp5) return fail('Sale blocked: Selling price is below the allowed limit.');
             var others5=(d.othersAmount===''||d.othersAmount==null||d.othersAmount===undefined||isNaN(Number(d.othersAmount)))?0:Math.max(0,Math.round(Number(d.othersAmount)*100)/100);
             var customerName5=String(d.customerName||'').trim(); var customerPhone5=String(d.customerPhone||'').trim(); if(customerPhone5 && !/^[+0-9\s-]+$/.test(customerPhone5)) return fail('Customer phone can contain only digits, +, - and spaces.');
+            var manual5=null; if(d.manualTotal!==undefined && d.manualTotal!==null && String(d.manualTotal).trim()!==''){ manual5=Number(d.manualTotal); if(!isFinite(manual5)||manual5<0) return fail('Total amount must be 0 or more — or leave it blank for the auto total.'); manual5=Math.round(manual5*100)/100; }
             await ref5.update({stock:(Number(cur5.stock)||0)-qty5, sold:(Number(cur5.sold!=null?cur5.sold:cur5.totalSold)||0)+qty5, updatedAt:new Date().toISOString()});
-            var total5=Math.round(((price5*qty5)+others5)*100)/100; var txn5=fbTxnId(); var ts5=new Date().toISOString();
-            await fbWriteTx({transactionId:txn5, timestamp:ts5, type:'sale', userName:me5.username, userRole:me5.role, customerName:customerName5, customerPhone:customerPhone5, items:[{medicineId:String(d.id), medicineName:String(cur5.name||''), quantity:qty5, unitPrice:price5, lineTotal:Math.round(price5*qty5*100)/100}], othersAmount:others5, othersRefund:0, netTotal:total5, actionLabel:'SELL'});
-            var fresh5=await ref5.get(); fbCachePrices[String(d.id)]=pp5; return ok(fbMedObj(fresh5.id, fresh5.data()||{}, me5.role));
+            var autoTotal5=Math.round(((price5*qty5)+others5)*100)/100; var total5=manual5!==null?manual5:autoTotal5; var adj5=Math.round((total5-autoTotal5)*100)/100; var txn5=fbTxnId(); var ts5=new Date().toISOString();
+            await fbWriteTx({transactionId:txn5, timestamp:ts5, type:'sale', userName:me5.username, userRole:me5.role, customerName:customerName5, customerPhone:customerPhone5, items:[{medicineId:String(d.id), medicineName:String(cur5.name||''), quantity:qty5, unitPrice:price5, lineTotal:Math.round(price5*qty5*100)/100}], othersAmount:others5, othersRefund:0, autoTotal:autoTotal5, totalAdjustment:adj5, discountAmount:adj5<0?-adj5:0, netTotal:total5, actionLabel:'SELL'});
+            var fresh5=await ref5.get(); fbCachePrices[String(d.id)]=pp5; return ok(Object.assign(fbMedObj(fresh5.id, fresh5.data()||{}, me5.role), {chargedTotal:total5, autoTotal:autoTotal5, totalAdjustment:adj5}));
           }
           case 'sellBill': {
             var meB=await fbAuth(d.token); var rawB=d.items||[]; if(!rawB.length) return fail('The bill is empty — add at least one medicine.');
@@ -1920,6 +1922,7 @@ service cloud.firestore {
             for(var bj=0; bj<linesB.length; bj++){ if(needB[linesB[bj].id]>(Number(linesB[bj].cur.stock)||0)) return fail('Not enough stock for '+String(linesB[bj].cur.name||'')+'. Only '+(Number(linesB[bj].cur.stock)||0)+' available.'); }
             var othersB=(d.othersAmount===''||d.othersAmount==null||d.othersAmount===undefined||isNaN(Number(d.othersAmount)))?0:Math.max(0,Math.round(Number(d.othersAmount)*100)/100);
             var customerNameB=String(d.customerName||'').trim(); var customerPhoneB=String(d.customerPhone||'').trim(); if(customerPhoneB && !/^[+0-9\s-]+$/.test(customerPhoneB)) return fail('Customer phone can contain only digits, +, - and spaces.');
+            var manualB=null; if(d.manualTotal!==undefined && d.manualTotal!==null && String(d.manualTotal).trim()!==''){ manualB=Number(d.manualTotal); if(!isFinite(manualB)||manualB<0) return fail('Total amount must be 0 or more — or leave it blank for the auto total.'); manualB=Math.round(manualB*100)/100; }
             var txnB=fbTxnId(), tsB=new Date().toISOString(), grandB=othersB, itemsB=[];
             // Apply stock updates sequentially (aggregated duplicates handled by re-reading)
             var applied={};
@@ -1927,8 +1930,9 @@ service cloud.firestore {
               await refBk.update({stock:(Number(curBk.stock)||0)-lnB.qty, sold:(Number(curBk.sold!=null?curBk.sold:curBk.totalSold)||0)+lnB.qty, updatedAt:tsB});
               var lineTotB=Math.round(lnB.qty*lnB.price*100)/100; grandB+=lineTotB; itemsB.push({medicineId:lnB.id, medicineName:String(lnB.cur.name||''), quantity:lnB.qty, unitPrice:lnB.price, lineTotal:lineTotB}); }
             grandB=Math.round(grandB*100)/100;
-            await fbWriteTx({transactionId:txnB, timestamp:tsB, type:'sale', userName:meB.username, userRole:meB.role, customerName:customerNameB, customerPhone:customerPhoneB, items:itemsB, othersAmount:othersB, othersRefund:0, netTotal:grandB, actionLabel:'SELL'});
-            return ok({transactionId:txnB, timestamp:tsB, items:itemsB, othersAmount:othersB, customerName:customerNameB, customerPhone:customerPhoneB, total:grandB});
+            var autoGrandB=grandB; if(manualB!==null) grandB=manualB; var adjB=Math.round((grandB-autoGrandB)*100)/100;
+            await fbWriteTx({transactionId:txnB, timestamp:tsB, type:'sale', userName:meB.username, userRole:meB.role, customerName:customerNameB, customerPhone:customerPhoneB, items:itemsB, othersAmount:othersB, othersRefund:0, autoTotal:autoGrandB, totalAdjustment:adjB, discountAmount:adjB<0?-adjB:0, netTotal:grandB, actionLabel:'SELL'});
+            return ok({transactionId:txnB, timestamp:tsB, items:itemsB, othersAmount:othersB, customerName:customerNameB, customerPhone:customerPhoneB, total:grandB, autoTotal:autoGrandB, totalAdjustment:adjB});
           }
           case 'return': case 'returnMedicine': {
             var meR=await fbAuth(d.token); var refR=fbDb.collection('medicines').doc(String(d.id)); var docR=await refR.get(); if(!docR.exists) return fail('Medicine not found.');
@@ -1970,7 +1974,7 @@ service cloud.firestore {
             // Monthly views. No full-history read, no listener.
             var txSnap=await fbDb.collection('transactions').where('monthStr','==',monthKey).get(); var allTx=txSnap.docs.map(function(doc){ return doc.data()||{}; });
             var mStart=monthKey+'-01', mEnd=monthKey+'-'+p2(lastDay); var MN=['January','February','March','April','May','June','July','August','September','October','November','December']; var mLabel=MN[sM-1]+' '+sY;
-            var totAmt=0,totUnits=0,totOthers=0,totRefund=0,totRetAmt=0,totRetUnits=0, monAmt=0,monUnits=0,monOthers=0,monRefund=0,monRetAmt=0,monRetUnits=0;
+            var totAmt=0,totUnits=0,totOthers=0,totRefund=0,totRetAmt=0,totRetUnits=0,totAdj=0, monAmt=0,monUnits=0,monOthers=0,monRefund=0,monRetAmt=0,monRetUnits=0,monAdj=0;
             var dayKeys={}, monKeys={}, txBoxes=[], groupsM={}, orderM=[];
             function grpM(it, unit){ var gk=it.medicineId?('id:'+it.medicineId):('name:'+String(it.medicineName||'').toLowerCase()); if(!groupsM[gk]){ var md=byIdDa[it.medicineId]||null; groupsM[gk]={medicineId:it.medicineId||'', medicineName:it.medicineName||'', company:md?String(md.company||''):'' , quantity:0,totalValue:0,unitPrice:unit,soldQuantity:0,soldValue:0,returnedQuantity:0,returnedValue:0,othersRefund:0}; orderM.push(gk);} return groupsM[gk]; }
             allTx.forEach(function(tx){
@@ -1986,9 +1990,10 @@ service cloud.firestore {
                 return;
               }
               var sUnits=0, sVal=0; items.forEach(function(it){ sUnits+=Number(it.quantity)||0; sVal+=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); });
-              if(inMonth){ monAmt+=sVal+others; monOthers+=others; monUnits+=sUnits; monKeys[String(tx.transactionId||Math.random())]=true; items.forEach(function(it){ var g2=grpM(it, Number(it.unitPrice)||0); var lv2=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); g2.soldQuantity+=Number(it.quantity)||0; g2.soldValue+=lv2; g2.quantity+=Number(it.quantity)||0; g2.totalValue+=lv2; }); }
-              if(inDay){ totAmt+=sVal+others; totOthers+=others; totUnits+=sUnits; dayKeys[String(tx.transactionId||Math.random())]=true;
-                txBoxes.push({transactionId:String(tx.transactionId||''), timestamp:ts, username:String(tx.userName||tx.username||''), sellerName:dispDa[String(tx.userName||tx.username||'').toLowerCase()]||String(tx.userName||''), role:String(tx.userRole||tx.role||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||''), type:'sale', items:items.map(function(it){ return {medicineId:it.medicineId||'', medicineName:it.medicineName||'', quantity:Number(it.quantity)||0, unitPrice:Number(it.unitPrice)||0, lineTotal:Math.round(Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0))*100)/100}; }), othersAmount:others, othersRefund:0, total:sVal+others}); }
+              var adjTx=tx.totalAdjustment!=null?(Number(tx.totalAdjustment)||0):(tx.netTotal!=null&&!isNaN(Number(tx.netTotal))?Math.round((Number(tx.netTotal)-(sVal+others))*100)/100:0);
+              if(inMonth){ monAmt+=sVal+others+adjTx; monAdj+=adjTx; monOthers+=others; monUnits+=sUnits; monKeys[String(tx.transactionId||Math.random())]=true; items.forEach(function(it){ var g2=grpM(it, Number(it.unitPrice)||0); var lv2=Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0)); g2.soldQuantity+=Number(it.quantity)||0; g2.soldValue+=lv2; g2.quantity+=Number(it.quantity)||0; g2.totalValue+=lv2; }); }
+              if(inDay){ totAmt+=sVal+others+adjTx; totAdj+=adjTx; totOthers+=others; totUnits+=sUnits; dayKeys[String(tx.transactionId||Math.random())]=true;
+                txBoxes.push({transactionId:String(tx.transactionId||''), timestamp:ts, username:String(tx.userName||tx.username||''), sellerName:dispDa[String(tx.userName||tx.username||'').toLowerCase()]||String(tx.userName||''), role:String(tx.userRole||tx.role||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||''), type:'sale', items:items.map(function(it){ return {medicineId:it.medicineId||'', medicineName:it.medicineName||'', quantity:Number(it.quantity)||0, unitPrice:Number(it.unitPrice)||0, lineTotal:Math.round(Number(it.lineTotal!=null?it.lineTotal:(Number(it.quantity)||0)*(Number(it.unitPrice)||0))*100)/100}; }), othersAmount:others, othersRefund:0, autoTotal:Math.round((sVal+others)*100)/100, totalAdjustment:adjTx, total:sVal+others+adjTx}); }
             });
             txBoxes.sort(function(a,b){ return new Date(b.timestamp).getTime()-new Date(a.timestamp).getTime(); });
             txBoxes.forEach(function(tx){ tx.total=Math.round(tx.total*100)/100; tx.othersAmount=Math.round(tx.othersAmount*100)/100; tx.othersRefund=Math.round(tx.othersRefund*100)/100; });
@@ -1996,7 +2001,7 @@ service cloud.firestore {
             monthlyItems.forEach(function(it){ it.totalValue=Math.round(it.totalValue*100)/100; it.soldValue=Math.round(it.soldValue*100)/100; it.returnedValue=Math.round(it.returnedValue*100)/100; it.othersRefund=Math.round(it.othersRefund*100)/100; });
             var netOthers=Math.round((totOthers-totRefund)*100)/100, netMonOthers=Math.round((monOthers-monRefund)*100)/100;
             totAmt=Math.round(totAmt*100)/100; monAmt=Math.round(monAmt*100)/100;
-            return ok({date:dateKey, totalSalesAmount:totAmt, totalUnitsSold:totUnits, totalTransactions:Object.keys(dayKeys).length, totalOthersAmount:netOthers, othersAmount:netOthers, totalSellOthersAmount:Math.round(totOthers*100)/100, totalOthersRefund:Math.round(totRefund*100)/100, othersRefund:Math.round(totRefund*100)/100, totalReturnsAmount:Math.round(totRetAmt*100)/100, totalReturnedUnits:totRetUnits, month:monthKey, monthLabel:mLabel, monthStart:mStart, monthEnd:mEnd, monthlyTotalSalesAmount:monAmt, monthlyTotalUnitsSold:monUnits, monthlyTotalTransactions:Object.keys(monKeys).length, monthlyTotalOthersAmount:netMonOthers, monthlyTotalSellOthersAmount:Math.round(monOthers*100)/100, monthlyTotalOthersRefund:Math.round(monRefund*100)/100, monthlyTotalReturnsAmount:Math.round(monRetAmt*100)/100, monthlyTotalReturnedUnits:monRetUnits, monthly:{month:monthKey, monthLabel:mLabel, startDate:mStart, endDate:mEnd, totalSalesAmount:monAmt, totalUnitsSold:monUnits, totalTransactions:Object.keys(monKeys).length, totalOthersAmount:netMonOthers, othersAmount:netMonOthers, totalSellOthersAmount:Math.round(monOthers*100)/100, totalOthersRefund:Math.round(monRefund*100)/100, othersRefund:Math.round(monRefund*100)/100, totalReturnsAmount:Math.round(monRetAmt*100)/100, totalReturnedUnits:monRetUnits, items:monthlyItems}, items:monthlyItems, monthlyItems:monthlyItems, transactions:txBoxes});
+            return ok({date:dateKey, totalSalesAmount:totAmt, totalUnitsSold:totUnits, totalTransactions:Object.keys(dayKeys).length, totalOthersAmount:netOthers, othersAmount:netOthers, totalSellOthersAmount:Math.round(totOthers*100)/100, totalOthersRefund:Math.round(totRefund*100)/100, othersRefund:Math.round(totRefund*100)/100, totalReturnsAmount:Math.round(totRetAmt*100)/100, totalReturnedUnits:totRetUnits, month:monthKey, monthLabel:mLabel, monthStart:mStart, monthEnd:mEnd, monthlyTotalSalesAmount:monAmt, monthlyTotalUnitsSold:monUnits, monthlyTotalTransactions:Object.keys(monKeys).length, monthlyTotalOthersAmount:netMonOthers, monthlyTotalAdjustment:Math.round(monAdj*100)/100, totalAdjustment:Math.round(totAdj*100)/100, monthlyTotalSellOthersAmount:Math.round(monOthers*100)/100, monthlyTotalOthersRefund:Math.round(monRefund*100)/100, monthlyTotalReturnsAmount:Math.round(monRetAmt*100)/100, monthlyTotalReturnedUnits:monRetUnits, monthly:{month:monthKey, monthLabel:mLabel, startDate:mStart, endDate:mEnd, totalSalesAmount:monAmt, totalUnitsSold:monUnits, totalTransactions:Object.keys(monKeys).length, totalOthersAmount:netMonOthers, othersAmount:netMonOthers, totalAdjustment:Math.round(monAdj*100)/100, totalSellOthersAmount:Math.round(monOthers*100)/100, totalOthersRefund:Math.round(monRefund*100)/100, othersRefund:Math.round(monRefund*100)/100, totalReturnsAmount:Math.round(monRetAmt*100)/100, totalReturnedUnits:monRetUnits, items:monthlyItems}, items:monthlyItems, monthlyItems:monthlyItems, transactions:txBoxes});
           }
           case 'getLogs': {
             await fbAuth(d.token); var limit=Math.min(200,Math.max(1,Number(d.limit)||50));
@@ -2011,8 +2016,11 @@ service cloud.firestore {
               var actionMap={sale:'SELL', return:'Return', add_stock:'ADD_STOCK', edit:'Edited Medicine', delete:'Deleted Medicine'};
               var act=label||actionMap[type]||type;
               var items=Array.isArray(tx.items)&&tx.items.length?tx.items:[{medicineName:'', quantity:0}];
+              var itemsSumL=0; items.forEach(function(it2){ itemsSumL+=Number(it2.lineTotal!=null?it2.lineTotal:(Number(it2.quantity)||0)*(Number(it2.unitPrice)||0))||0; });
+              var autoL=Math.round((itemsSumL+(type==='sale'?(Number(tx.othersAmount)||0):0))*100)/100;
+              var adjL=type==='sale'?(tx.totalAdjustment!=null?(Number(tx.totalAdjustment)||0):(tx.netTotal!=null&&!isNaN(Number(tx.netTotal))?Math.round((Number(tx.netTotal)-autoL)*100)/100:0)):0;
               items.forEach(function(it, idx){
-                outL.push({timestamp:tx.timestamp||'', username:String(tx.userName||tx.username||''), role:String(tx.userRole||tx.role||''), action:act, medicineName:String(it.medicineName||''), quantity:Number(it.quantity)||0, details: type==='sale' ? ('Sale recorded · Selling price ৳'+(Number(it.unitPrice)||0)+' · Total ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersAmount)>0 ? ' · Others ৳'+tx.othersAmount : '')) : type==='return' ? ('Return recorded · Refund price ৳'+(Number(it.unitPrice)||0)+' · Refund ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersRefund)>0 ? ' · Others Refund ৳'+tx.othersRefund : '')) : act, medicineId:String(it.medicineId||''), unitSellingPrice:Number(it.unitPrice)||0, actualSellingPrice:Number(it.unitPrice)||0, othersAmount: idx===0?(Number(tx.othersAmount)||0):0, othersRefund: idx===0?(Number(tx.othersRefund)||0):0, transactionId:String(tx.transactionId||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||'')});
+                outL.push({timestamp:tx.timestamp||'', username:String(tx.userName||tx.username||''), role:String(tx.userRole||tx.role||''), action:act, medicineName:String(it.medicineName||''), quantity:Number(it.quantity)||0, details: type==='sale' ? ('Sale recorded · Selling price ৳'+(Number(it.unitPrice)||0)+' · Total ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersAmount)>0 ? ' · Others ৳'+tx.othersAmount : '')+(idx===0 && adjL!==0 ? ' · Discount / Adjustment ৳'+adjL+' · Charged Total ৳'+(tx.netTotal!=null?Number(tx.netTotal):Math.round((autoL+adjL)*100)/100) : '')) : type==='return' ? ('Return recorded · Refund price ৳'+(Number(it.unitPrice)||0)+' · Refund ৳'+(Number(it.lineTotal)||0)+(idx===0 && Number(tx.othersRefund)>0 ? ' · Others Refund ৳'+tx.othersRefund : '')) : act, medicineId:String(it.medicineId||''), unitSellingPrice:Number(it.unitPrice)||0, actualSellingPrice:Number(it.unitPrice)||0, othersAmount: idx===0?(Number(tx.othersAmount)||0):0, othersRefund: idx===0?(Number(tx.othersRefund)||0):0, transactionId:String(tx.transactionId||''), customerName:String(tx.customerName||''), customerPhone:String(tx.customerPhone||''), totalAdjustment:idx===0?adjL:0, autoTotal:idx===0?autoL:0, netTotal:idx===0?(tx.netTotal!=null?Number(tx.netTotal):Math.round((autoL+adjL)*100)/100):0});
               });
             });
             return ok(outL.slice(0,limit));
@@ -2231,6 +2239,7 @@ service cloud.firestore {
       // bill bar, and any open bill sheet.
       bill = [];
       billOthers = 0;
+      billManualTotal = null;
       billCustomerName = '';
       billCustomerPhone = '';
       updateBillBar();
@@ -2626,7 +2635,11 @@ service cloud.firestore {
         if (isOwner) {
           html += '<div class="price-alert" id="q-price-alert" role="alert"></div>';
         }
-        html += '<div class="live-total" id="q-live-total" aria-live="polite"></div>';
+        html += '<label class="field"><span>Total Amount (৳)</span>' +
+                '<input class="input" id="q-total" type="number" min="0" step="any" inputmode="decimal" /></label>' +
+                '<p class="qty-note" id="q-total-note" style="text-align:left; margin-top:6px">Auto-calculated from quantity × price + Others. You can edit it manually — for example, sell a full box for a round amount.</p>' +
+                '<button class="btn secondary small" type="button" id="q-total-auto" hidden style="margin-top:8px">Reset to auto total</button>' +
+                '<div class="live-total" id="q-live-total" aria-live="polite"></div>';
       }
       if (isReturn) {
         // Refunded unit price — Return only, for both owner and
@@ -2674,7 +2687,8 @@ service cloud.firestore {
       // staff forms contain neither the purchase price nor
       // any comparison — an under-limit staff sale is blocked
       // by the backend when submitted.
-      function updateLive() {
+      var manualTotalActive = false;
+      function updateLive(clearManual) {
         var qtyNow = Math.floor(Number(input.value) || 0);
         var liveEl = $('q-live-total');
         if (isSell) {
@@ -2682,13 +2696,35 @@ service cloud.firestore {
           var priceNow = priceEl && String(priceEl.value).trim() !== '' ? Number(priceEl.value) : NaN;
           var othersEl2 = $('q-others');
           var othersNow = othersEl2 && String(othersEl2.value).trim() !== '' ? (Number(othersEl2.value) || 0) : 0;
+          if (clearManual) manualTotalActive = false;
+          var totalEl = $('q-total');
+          var autoNow = isNaN(priceNow) ? NaN : Math.round(((qtyNow * priceNow) + othersNow) * 100) / 100;
+          var manualRaw = totalEl ? String(totalEl.value || '').trim() : '';
+          var manualNow = manualRaw === '' ? null : Number(manualRaw);
+          if (!manualTotalActive && totalEl && !isNaN(autoNow)) totalEl.value = autoNow;
+          var manualValid = manualTotalActive && manualNow !== null && isFinite(manualNow) && manualNow >= 0;
           if (liveEl) {
-            liveEl.innerHTML = isNaN(priceNow)
-              ? 'Enter a selling price to see the total.'
-              : 'Total: <b>' + esc(fmtMoney((qtyNow * priceNow) + othersNow)) + '</b> · ' +
+            if (isNaN(priceNow)) {
+              liveEl.innerHTML = 'Enter a selling price to see the total.';
+            } else if (manualTotalActive && manualRaw !== '' && !manualValid) {
+              liveEl.innerHTML = 'Enter a valid total amount (0 or more), or clear it for the auto total.';
+            } else if (manualValid) {
+              var adjNow = Math.round((manualNow - autoNow) * 100) / 100;
+              liveEl.innerHTML = 'Manual total: <b>' + esc(fmtMoney(manualNow)) + '</b> · Auto total: <s>' +
+                esc(fmtMoney(autoNow)) + '</s> · Adjustment ' +
+                esc((adjNow < 0 ? '−' : '') + fmtMoney(Math.abs(adjNow)));
+            } else {
+              liveEl.innerHTML = 'Total: <b>' + esc(fmtMoney(autoNow)) + '</b> · ' +
                 esc(qtyNow) + ' × ' + esc(fmtMoney(priceNow)) +
                 (othersNow > 0 ? ' + Others ' + esc(fmtMoney(othersNow)) : '');
+            }
           }
+          var resetBtn = $('q-total-auto');
+          if (resetBtn) resetBtn.hidden = !(manualTotalActive && manualRaw !== '');
+          var noteEl = $('q-total-note');
+          if (noteEl) noteEl.textContent = manualValid
+            ? 'Manual total is active — this is the amount that will be charged and recorded. Changing quantity, price or Others returns to the auto total.'
+            : 'Auto-calculated from quantity × price + Others. You can edit it manually — for example, sell a full box for a round amount.';
           var alertEl = $('q-price-alert');
           if (alertEl) {
             var below = isOwner && typeof m.purchasePrice !== 'undefined' &&
@@ -2716,15 +2752,29 @@ service cloud.firestore {
       }
       $('q-minus').addEventListener('click', function () {
         input.value = Math.max(1, (parseInt(input.value, 10) || 1) - 1);
-        updateLive();
+        updateLive(true);
       });
       $('q-plus').addEventListener('click', function () {
         input.value = (parseInt(input.value, 10) || 0) + 1;
-        updateLive();
+        updateLive(true);
       });
-      ['q-input', 'q-price', 'q-others', 'q-return-price', 'q-others-refund'].forEach(function (fid) {
+      ['q-input', 'q-price', 'q-others'].forEach(function (fid) {
         var fel = $(fid);
-        if (fel) fel.addEventListener('input', updateLive);
+        if (fel) fel.addEventListener('input', function () { updateLive(true); });
+      });
+      ['q-return-price', 'q-others-refund'].forEach(function (fid) {
+        var fel2 = $(fid);
+        if (fel2) fel2.addEventListener('input', function () { updateLive(); });
+      });
+      var qTotalEl = $('q-total');
+      if (qTotalEl) qTotalEl.addEventListener('input', function () {
+        manualTotalActive = String(qTotalEl.value || '').trim() !== '';
+        updateLive(false);
+      });
+      var qTotalAutoBtn = $('q-total-auto');
+      if (qTotalAutoBtn) qTotalAutoBtn.addEventListener('click', function () {
+        manualTotalActive = false;
+        updateLive(false);
       });
       updateLive();
       $('q-confirm').addEventListener('click', function () { submitQty(kind); });
@@ -2826,6 +2876,19 @@ service cloud.firestore {
           return;
         }
       }
+      var manualTotal = null;
+      if (kind === 'sell') {
+        var totalElS = $('q-total');
+        var rawTotal = totalElS ? String(totalElS.value || '').trim() : '';
+        if (rawTotal !== '') {
+          manualTotal = Number(rawTotal);
+          if (!isFinite(manualTotal) || manualTotal < 0) {
+            showFormError('q-error', 'Total amount must be 0 or more — or clear it for the auto total.');
+            return;
+          }
+          manualTotal = Math.round(manualTotal * 100) / 100;
+        }
+      }
       var payload = { id: m.id, quantity: qty };
       var action = 'sell';
       if (kind === 'sell') {
@@ -2833,6 +2896,7 @@ service cloud.firestore {
         payload.actualSellingPrice = actualSellingPrice;
         payload.customerName = customerName;
         payload.customerPhone = customerPhone;
+        payload.manualTotal = manualTotal;
       }
       if (kind === 'return') {
         action = 'return';
@@ -2854,7 +2918,7 @@ service cloud.firestore {
         if (!res.ok) { showFormError('q-error', res.error || 'Something went wrong.'); return; }
         currentMed = res.data;
         toast(kind === 'sell'
-          ? 'Sold ' + qty + ' × ' + res.data.name + ' — total ' + fmtMoney((qty * (actualSellingPrice || 0)) + othersAmount) + '. Stock now ' + res.data.stock + '.'
+          ? 'Sold ' + qty + ' × ' + res.data.name + ' — total ' + fmtMoney(res.data.chargedTotal !== undefined ? res.data.chargedTotal : (manualTotal !== null ? manualTotal : (qty * (actualSellingPrice || 0)) + othersAmount)) + '. Stock now ' + res.data.stock + '.'
           : kind === 'return'
           ? 'Returned ' + qty + ' × ' + res.data.name + ' — refund ' + fmtMoney((qty * (refundUnitPrice || 0)) + othersRefund) + '. Stock now ' + res.data.stock + '.'
           : 'Added ' + qty + ' × ' + res.data.name + '. Stock now ' + res.data.stock + '.');
@@ -2884,6 +2948,7 @@ service cloud.firestore {
        item is below it (nothing is sold). */
     var bill = [];      // {id, name, company, qty, price, stock, purchasePrice?}
     var billOthers = 0; // the ONE Others amount for the whole bill
+    var billManualTotal = null; // manual Net Total override, or null = auto
     var billCustomerName = '';
     var billCustomerPhone = '';
 
@@ -2891,8 +2956,22 @@ service cloud.firestore {
       var units = 0, amount = 0;
       bill.forEach(function (it) { units += it.qty; amount += it.qty * it.price; });
       amount = Math.round(amount * 100) / 100;
+      var autoNet = Math.round((amount + billOthers) * 100) / 100;
+      var net = billManualTotal !== null ? billManualTotal : autoNet;
       return { count: bill.length, units: units, amount: amount,
-               net: Math.round((amount + billOthers) * 100) / 100 };
+               autoNet: autoNet, net: net,
+               adjustment: Math.round((net - autoNet) * 100) / 100 };
+    }
+    function syncBillTotalUi() {
+      var t = billTotals();
+      var inp = $('bill-total'); if (inp) inp.value = t.net;
+      var note = $('bill-total-note');
+      if (note) note.textContent = billManualTotal !== null
+        ? 'Manual total is active — this is the amount that will be charged and recorded. Changing items, prices or Others returns to the auto total.'
+        : 'Auto-calculated from the items above + Others. You can edit it manually — for example, sell a full box for a round amount.';
+      var rb = $('bill-total-auto'); if (rb) rb.hidden = billManualTotal === null;
+      var sum = $('bill-summary'); if (sum) sum.innerHTML = billSummaryHtml();
+      var conf = $('bill-confirm'); if (conf) conf.textContent = 'Confirm Sale — ' + fmtMoney(t.net);
     }
     function updateBillBar() {
       var bar = $('bill-bar');
@@ -2920,6 +2999,22 @@ service cloud.firestore {
         showFormError('q-error', 'Customer phone can contain only digits, +, - and spaces.');
         return;
       }
+      var totalElB = $('q-total');
+      var rawManualB = totalElB ? String(totalElB.value || '').trim() : '';
+      var manualB2 = null;
+      if (rawManualB !== '') {
+        manualB2 = Number(rawManualB);
+        if (!isFinite(manualB2) || manualB2 < 0) {
+          showFormError('q-error', 'Total amount must be 0 or more — or clear it for the auto total.');
+          return;
+        }
+        manualB2 = Math.round(manualB2 * 100) / 100;
+      }
+      var othersElPre = $('q-others');
+      var rawOthersPre = othersElPre ? String(othersElPre.value || '').trim() : '';
+      var typedOthersB = rawOthersPre === '' ? 0 : (Number(rawOthersPre) || 0);
+      var manualDeltaB = manualB2 !== null
+        ? Math.round((manualB2 - ((qty * price) + typedOthersB)) * 100) / 100 : 0;
       if (carryName && !billCustomerName) billCustomerName = carryName;
       if (carryPhone && !billCustomerPhone) billCustomerPhone = carryPhone;
       // Merge with an existing line for the same medicine and
@@ -2943,9 +3038,16 @@ service cloud.firestore {
       // into the bill (once) if the bill does not have one yet.
       var othersEl = $('q-others');
       var rawOthers = othersEl ? String(othersEl.value || '').trim() : '';
+      var carriedOthersB = 0;
       if (rawOthers !== '' && billOthers === 0) {
         var carried = Number(rawOthers);
-        if (!isNaN(carried) && carried > 0) billOthers = Math.round(carried * 100) / 100;
+        if (!isNaN(carried) && carried > 0) { billOthers = Math.round(carried * 100) / 100; carriedOthersB = billOthers; }
+      }
+      if (manualB2 !== null && manualDeltaB !== 0) {
+        billManualTotal = billManualTotal !== null
+          ? Math.round((billManualTotal + manualB2 - typedOthersB + carriedOthersB) * 100) / 100
+          : Math.round((billTotals().net + manualDeltaB) * 100) / 100;
+        if (billManualTotal < 0) billManualTotal = 0;
       }
       closeSheet();
       updateBillBar();
@@ -2963,6 +3065,10 @@ service cloud.firestore {
       }).join('');
       if (billOthers > 0) {
         lines += '<div class="bs-line"><span>Others</span><span>' + esc(fmtMoney(billOthers)) + '</span></div>';
+      }
+      if (t.adjustment !== 0) {
+        lines += '<div class="bs-line"><span>Discount / Adjustment</span><span>' +
+          esc((t.adjustment < 0 ? '−' : '') + fmtMoney(Math.abs(t.adjustment))) + '</span></div>';
       }
       return lines + '<div class="bs-total"><span>Net Total</span><span>' + esc(fmtMoney(t.net)) + '</span></div>';
     }
@@ -3006,6 +3112,13 @@ service cloud.firestore {
           '<input class="input" id="bill-customer-name" type="text" placeholder="Customer name" autocomplete="off" value="' + esc(billCustomerName) + '" /></label>' +
         '<label class="field"><span>Customer Phone - Optional</span>' +
           '<input class="input" id="bill-customer-phone" type="tel" placeholder="01XXXXXXXXX" autocomplete="off" inputmode="tel" value="' + esc(billCustomerPhone) + '" /></label>' +
+        '<label class="field"><span>Total Amount (৳)</span>' +
+          '<input class="input" id="bill-total" type="number" min="0" step="any" inputmode="decimal" value="' + esc(billTotals().net) + '" /></label>' +
+        '<p class="qty-note" id="bill-total-note" style="text-align:left; margin-top:6px">' +
+          (billManualTotal !== null
+            ? 'Manual total is active — this is the amount that will be charged and recorded. Changing items, prices or Others returns to the auto total.'
+            : 'Auto-calculated from the items above + Others. You can edit it manually — for example, sell a full box for a round amount.') + '</p>' +
+        '<button class="btn secondary small" type="button" id="bill-total-auto"' + (billManualTotal === null ? ' hidden' : '') + ' style="margin-top:8px">Reset to auto total</button>' +
         '<div class="bill-summary" id="bill-summary">' + billSummaryHtml() + '</div>' +
         '<button class="btn secondary" type="button" id="bill-preview-receipt" style="margin-top:12px">Preview Invoice / Receipt</button>' +
         '<div class="form-error" id="bill-error"></div>' +
@@ -3018,6 +3131,7 @@ service cloud.firestore {
       $('bill-content').querySelectorAll('[data-remove]').forEach(function (b) {
         b.addEventListener('click', function () {
           bill.splice(Number(b.getAttribute('data-remove')), 1);
+          billManualTotal = null;
           updateBillBar(); renderBill();
         });
       });
@@ -3025,6 +3139,7 @@ service cloud.firestore {
         b.addEventListener('click', function () {
           var it = bill[Number(b.getAttribute('data-dec'))];
           it.qty = Math.max(1, it.qty - 1);
+          billManualTotal = null;
           updateBillBar(); renderBill();
         });
       });
@@ -3032,6 +3147,7 @@ service cloud.firestore {
         b.addEventListener('click', function () {
           var it = bill[Number(b.getAttribute('data-inc'))];
           it.qty = Math.min(it.stock, it.qty + 1);
+          billManualTotal = null;
           updateBillBar(); renderBill();
         });
       });
@@ -3040,10 +3156,10 @@ service cloud.firestore {
           var i = Number(inp.getAttribute('data-qty'));
           var v = Math.floor(Number(inp.value) || 0);
           bill[i].qty = v;
+          billManualTotal = null;
           var sub = $('bi-sub-' + i);
           if (sub) sub.textContent = fmtMoney(v * bill[i].price);
-          $('bill-summary').innerHTML = billSummaryHtml();
-          $('bill-confirm').textContent = 'Confirm Sale — ' + fmtMoney(billTotals().net);
+          syncBillTotalUi();
           updateBillBar();
         });
       });
@@ -3063,16 +3179,40 @@ service cloud.firestore {
               : '';
             alertEl.classList.toggle('show', belowNow);
           }
-          $('bill-summary').innerHTML = billSummaryHtml();
-          $('bill-confirm').textContent = 'Confirm Sale — ' + fmtMoney(billTotals().net);
+          billManualTotal = null;
+          syncBillTotalUi();
           updateBillBar();
         });
       });
       $('bill-others').addEventListener('input', function () {
         var v = Number($('bill-others').value);
         billOthers = isNaN(v) || v < 0 ? 0 : Math.round(v * 100) / 100;
+        billManualTotal = null;
+        syncBillTotalUi();
+        updateBillBar();
+      });
+      $('bill-total').addEventListener('input', function () {
+        var raw = String($('bill-total').value || '').trim();
+        if (raw === '') {
+          billManualTotal = null;
+        } else {
+          var mv = Number(raw);
+          billManualTotal = (!isFinite(mv) || mv < 0) ? null : Math.round(mv * 100) / 100;
+        }
         $('bill-summary').innerHTML = billSummaryHtml();
         $('bill-confirm').textContent = 'Confirm Sale — ' + fmtMoney(billTotals().net);
+        var note = $('bill-total-note');
+        if (note) note.textContent = (raw !== '' && billManualTotal === null)
+          ? 'Enter a valid total amount (0 or more), or clear it for the auto total.'
+          : (billManualTotal !== null
+            ? 'Manual total is active — this is the amount that will be charged and recorded. Changing items, prices or Others returns to the auto total.'
+            : 'Auto-calculated from the items above + Others. You can edit it manually — for example, sell a full box for a round amount.');
+        var rb = $('bill-total-auto'); if (rb) rb.hidden = billManualTotal === null;
+        updateBillBar();
+      });
+      $('bill-total-auto').addEventListener('click', function () {
+        billManualTotal = null;
+        syncBillTotalUi();
         updateBillBar();
       });
       $('bill-customer-name').addEventListener('input', function () {
@@ -3088,6 +3228,11 @@ service cloud.firestore {
           showFormError('bill-error', 'Customer phone can contain only digits, +, - and spaces.');
           return;
         }
+        var btRaw = String(($('bill-total') || {}).value || '').trim();
+        if (btRaw !== '' && (!isFinite(Number(btRaw)) || Number(btRaw) < 0)) {
+          showFormError('bill-error', 'Total amount must be 0 or more — or clear it for the auto total.');
+          return;
+        }
         openReceipt({
           transactionId: 'PREVIEW',
           timestamp: new Date().toISOString(),
@@ -3101,12 +3246,14 @@ service cloud.firestore {
           }),
           othersAmount: billOthers,
           othersRefund: 0,
+          autoTotal: billTotals().autoNet,
+          totalAdjustment: billTotals().adjustment,
           total: billTotals().net
         });
       });
       $('bill-continue').addEventListener('click', closeBill);
       $('bill-clear').addEventListener('click', function () {
-        bill = []; billOthers = 0; billCustomerName = ''; billCustomerPhone = ''; updateBillBar(); renderBill();
+        bill = []; billOthers = 0; billManualTotal = null; billCustomerName = ''; billCustomerPhone = ''; updateBillBar(); renderBill();
       });
       $('bill-confirm').addEventListener('click', confirmBill);
     }
@@ -3132,13 +3279,19 @@ service cloud.firestore {
         showFormError('bill-error', 'Customer phone can contain only digits, +, - and spaces.');
         return;
       }
+      var btRaw2 = String(($('bill-total') || {}).value || '').trim();
+      if (btRaw2 !== '' && (!isFinite(Number(btRaw2)) || Number(btRaw2) < 0)) {
+        showFormError('bill-error', 'Total amount must be 0 or more — or clear it for the auto total.');
+        return;
+      }
       var payload = {
         items: bill.map(function (it) {
           return { id: it.id, quantity: it.qty, actualSellingPrice: it.price };
         }),
         othersAmount: billOthers,
         customerName: billCustomerName,
-        customerPhone: billCustomerPhone
+        customerPhone: billCustomerPhone,
+        manualTotal: billManualTotal
       };
       var itemCount = bill.length;
       var confirmBtn = $('bill-confirm');
@@ -3156,7 +3309,7 @@ service cloud.firestore {
         }
         var txn = (res.data && res.data.transactionId) || '';
         var total = res.data && res.data.total !== undefined ? res.data.total : billTotals().net;
-        bill = []; billOthers = 0; billCustomerName = ''; billCustomerPhone = '';
+        bill = []; billOthers = 0; billManualTotal = null; billCustomerName = ''; billCustomerPhone = '';
         updateBillBar();
         closeBill();
         toast('Bill confirmed' + (txn ? ' (' + txn + ')' : '') + ' — ' + itemCount +
@@ -3223,6 +3376,11 @@ service cloud.firestore {
         rows += '<tr><td>Others Refund</td><td class="num">—</td><td class="num">—</td>' +
           '<td class="num">' + esc(fmtMoney(r.othersRefund)) + '</td></tr>';
       }
+      if (!isRet && Number(r.totalAdjustment)) {
+        var adjR = Number(r.totalAdjustment);
+        rows += '<tr><td>Discount / Adjustment</td><td class="num">—</td><td class="num">—</td>' +
+          '<td class="num">' + esc((adjR < 0 ? '−' : '') + fmtMoney(Math.abs(adjR))) + '</td></tr>';
+      }
       var meta = '';
       if (r.transactionId) meta += '<div>Receipt / Transaction ID: <b>' + esc(r.transactionId) + '</b></div>';
       meta += '<div>Date / Time: ' + esc(receiptDateTime(r.timestamp)) + '</div>';
@@ -3265,6 +3423,8 @@ service cloud.firestore {
         items: (data && data.items) || [],
         othersAmount: Number(data && data.othersAmount) || 0,
         othersRefund: Number(data && data.othersRefund) || 0,
+        autoTotal: Number(data && data.autoTotal) || 0,
+        totalAdjustment: Number(data && data.totalAdjustment) || 0,
         total: data ? data.total : undefined
       };
       $('rc-customer-name').value = currentReceipt.customerName;
@@ -3322,6 +3482,11 @@ service cloud.firestore {
       }
       if (isRet && Number(r.othersRefund) > 0) {
         itemRows.push({ lines: ['Others Refund'], qty: '—', unit: '—', amt: fmtMoney(r.othersRefund) });
+      }
+      if (!isRet && Number(r.totalAdjustment)) {
+        var adjJ = Number(r.totalAdjustment);
+        itemRows.push({ lines: ['Discount / Adjustment'], qty: '—', unit: '—',
+                        amt: (adjJ < 0 ? '−' : '') + fmtMoney(Math.abs(adjJ)) });
       }
       var metaLines = [];
       if (r.transactionId) metaLines.push('Receipt / Transaction ID: ' + r.transactionId);
@@ -3579,6 +3744,9 @@ service cloud.firestore {
         if (isRet && Number(tx.othersRefund) > 0) {
           lines += '<div class="tx-line"><span>Others Refund</span><span class="tx-amt">−' + esc(fmtMoney(tx.othersRefund)) + '</span></div>';
         }
+        if (!isRet && Number(tx.totalAdjustment)) {
+          lines += '<div class="tx-line"><span>Discount / Adjustment</span><span class="tx-amt">' + esc(signedMoney(tx.totalAdjustment)) + '</span></div>';
+        }
         return '<div class="tx-box">' +
           '<div class="tx-head"><span class="tx-time">' + esc(fmtTimeOnly(tx.timestamp)) + '</span>' +
           '<span class="tx-seller">' + esc(tx.sellerName || tx.username || '') + '</span>' +
@@ -3622,6 +3790,18 @@ service cloud.firestore {
         data.monthlyTotalSellOthersAmount !== undefined ? data.monthlyTotalSellOthersAmount
         : (monthly && monthly.totalSellOthersAmount !== undefined ? monthly.totalSellOthersAmount : mOthers + mRefund)
       ) || 0;
+      var mAdj = Number(
+        data.monthlyTotalAdjustment !== undefined ? data.monthlyTotalAdjustment
+        : (monthly && monthly.totalAdjustment !== undefined ? monthly.totalAdjustment : 0)
+      ) || 0;
+      mAdj = Math.round(mAdj * 100) / 100;
+      var adjRowHtml = mAdj !== 0
+        ? '<div class="dash-row others-row">' +
+            '<span class="info"><span class="mname">Discount / Adjustment</span>' +
+            '<span class="msub" style="display:block">Manual total adjustments on sales this month</span></span>' +
+            '<span class="val">' + esc(signedMoney(mAdj)) + '<small>net total</small></span>' +
+            '</div>'
+        : '';
       var othersRowHtml = mOthers > 0
         ? '<div class="dash-row others-row">' +
             '<span class="info"><span class="mname">Others (Unlisted Items)</span>' +
@@ -3631,7 +3811,7 @@ service cloud.firestore {
             '<span class="val">' + esc(fmtMoney(mOthers)) + '<small>net total</small></span>' +
             '</div>'
         : '';
-      if (!items.length && !(mOthers > 0)) {
+      if (!items.length && !(mOthers > 0) && mAdj === 0) {
         wrap.innerHTML = '<div class="empty-state">No sales recorded this month.<br />Sales and returns for the selected month will be summarised here.</div>';
         return;
       }
@@ -3648,7 +3828,7 @@ service cloud.firestore {
           '<span class="val">' + esc(fmtMoney(it.totalValue)) + '<small>' + (retQty > 0 ? 'net total' : 'total') + '</small></span>' +
           '</div>';
       }).join('');
-      wrap.innerHTML = '<div class="dash-list">' + rowsHtml + othersRowHtml + '</div>';
+      wrap.innerHTML = '<div class="dash-list">' + rowsHtml + othersRowHtml + adjRowHtml + '</div>';
     }
     // Daily / Monthly toggle inside the Dashboard.
     var dashView = 'daily';
@@ -3705,6 +3885,10 @@ service cloud.firestore {
           if (isReturn && Number(l.othersRefund) > 0 && detailsTxt.indexOf('Others Refund') === -1) {
             detailsTxt = (detailsTxt ? detailsTxt + ' · ' : '') + 'Others Refund ' + fmtMoney(l.othersRefund);
           }
+          if (isSell && Number(l.totalAdjustment) && detailsTxt.indexOf('Discount / Adjustment') === -1) {
+            detailsTxt = (detailsTxt ? detailsTxt + ' · ' : '') + 'Discount / Adjustment ' + signedMoney(l.totalAdjustment) +
+              (l.netTotal ? ' · Charged Total ' + fmtMoney(l.netTotal) : '');
+          }
           // Items of one patient bill share a TransactionID —
           // show it so bill rows can be traced in Activity.
           if ((isSell || isReturn) && l.transactionId && detailsTxt.indexOf(l.transactionId) === -1) {
@@ -3742,10 +3926,11 @@ service cloud.firestore {
                 })
               : [row];
             if (!group.length) group = [row];
-            var others = 0, othersRefund = 0, custName = '', custPhone = '';
+            var others = 0, othersRefund = 0, custName = '', custPhone = '', adjG = 0;
             group.forEach(function (x) {
               if (Number(x.othersAmount) > others) others = Number(x.othersAmount) || 0;
               if (Number(x.othersRefund) > othersRefund) othersRefund = Number(x.othersRefund) || 0;
+              if (Number(x.totalAdjustment)) adjG = Number(x.totalAdjustment) || 0;
               if (!custName && x.customerName) custName = x.customerName;
               if (!custPhone && x.customerPhone) custPhone = x.customerPhone;
             });
@@ -3755,8 +3940,9 @@ service cloud.firestore {
               return { medicineName: x.medicineName || '', quantity: qty, unitPrice: unit,
                        lineTotal: Math.round(qty * unit * 100) / 100 };
             });
-            var total = items.reduce(function (sum, it) { return sum + it.lineTotal; }, 0) +
+            var autoTotalG = items.reduce(function (sum, it) { return sum + it.lineTotal; }, 0) +
               (isRet ? othersRefund : others);
+            var total = autoTotalG + (isRet ? 0 : adjG);
             openReceipt({
               transactionId: row.transactionId || '',
               timestamp: row.timestamp,
@@ -3767,6 +3953,8 @@ service cloud.firestore {
               items: items,
               othersAmount: isRet ? 0 : others,
               othersRefund: isRet ? othersRefund : 0,
+              autoTotal: Math.round(autoTotalG * 100) / 100,
+              totalAdjustment: isRet ? 0 : adjG,
               total: Math.round(total * 100) / 100
             });
           });
